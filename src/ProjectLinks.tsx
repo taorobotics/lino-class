@@ -85,13 +85,15 @@ export function SponsorPanel() {
       <p>{t.sponsorInfo}</p>
       <div className="sponsorBanners">
         {offers.map(([id, href, title]) => (
-          <a key={id} href={href} target="_blank" rel="sponsored noopener noreferrer">
+          <a key={lang + id} href={href} target="_blank" rel="sponsored noopener noreferrer">
             <img
               width="528"
               height="246"
               src={banners['../.github/readme/' + lang + '/linoroute-' + id + '.svg']}
-              alt={'LinoRoute · ' + title}
+              alt=""
+              onLoad={e => e.currentTarget.classList.add('ready')}
             />
+            <span>LinoRoute · {title}</span>
           </a>
         ))}
       </div>

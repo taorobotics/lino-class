@@ -184,6 +184,8 @@ def project_links(page, tag, parent):
         "https://linoroute.com/", "https://shop.linoroute.com/"
     ]
     page.locator(".sponsorBanners img").evaluate_all("items => Promise.all(items.map(i => i.decode()))")
+    expect(offers.locator("img.ready")).to_have_count(2)
+    assert all(link.inner_text().startswith("LinoRoute") for link in offers.all())
     assert page.evaluate("document.body.scrollWidth <= innerWidth")
     page.keyboard.press("Escape")
     expect(page.locator("dialog")).to_have_count(0)

@@ -1205,9 +1205,32 @@ dialog:has(.sponsorPanel) {
   width: 100%;
   height: auto;
   display: block;
+  visibility: hidden;
 }
 .sponsorBanners a {
+  position: relative;
   border-radius: 16px;
+}
+.sponsorBanners span {
+  position: absolute;
+  inset: 4px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(115deg, #f0f6ff, #c6e1ff);
+  color: #13346c;
+  border-radius: inherit;
+  text-align: center;
+  font-weight: 750;
+}
+.sponsorBanners a:last-child span {
+  background: linear-gradient(115deg, #1b1c20, #47391b);
+  color: #ffe38e;
+}
+.sponsorBanners img.ready {
+  visibility: visible;
+}
+.sponsorBanners img.ready + span {
+  opacity: 0;
 }
 .sponsorBanners a:hover {
   transform: translateY(-2px);
