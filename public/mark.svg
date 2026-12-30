@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <title>Lino Class</title>
+  <rect width="48" height="48" rx="13" fill="#315be7"/>
+  <path d="M12 11h7v20h17v6H12z" fill="white"/>
+  <path d="M24 11h12L24 26Z" fill="#97f3d7"/>
+  <circle cx="33" cy="24" r="3.2" fill="white"/>
+</svg>
