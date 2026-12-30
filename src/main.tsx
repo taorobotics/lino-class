@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { LanguagePicker, LanguageProvider, useLanguage } from './Language'
+import { useMemo, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowDown,
@@ -49,6 +50,7 @@ import Assistant from './Assistant'
 import { ApiModal, Modal, Review, nameOf } from './Dialogs'
 import {
   demo,
+  localizeLesson,
   newSheet,
   proofSheet,
   exerciseSheet,
@@ -72,11 +74,11 @@ type Stack = { now: Snap; past: Snap[]; future: Snap[] }
 type Panel = 'api' | 'add' | 'file' | 'export' | 'edit' | 'actions' | 'help' | 'replace' | 'remove'
 const init = (book: Lesson): Stack => ({ now: { book, at: 0 }, past: [], future: [] })
 const tools = [
-  ['select', '选择与拖动', MousePointer2],
-  ['pen', '画笔', PenLine],
-  ['highlight', '荧光笔', Highlighter],
-  ['eraser', '橡皮擦', Eraser],
-  ['crop', '框选出题', Scan],
+  ['select', MousePointer2],
+  ['pen', PenLine],
+  ['highlight', Highlighter],
+  ['eraser', Eraser],
+  ['crop', Scan],
 ] as const
 const colors = ['#254fd3', '#182b44', '#ef5345', '#008c76', '#ffb52f']
 function Icon({
@@ -130,19 +132,21 @@ function Entry({
   )
 }
 function App({ start, readError }: { start: Lesson; readError: boolean }) {
+  const { locale, t } = useLanguage()
   const [stack, update] = useState(() => init(start))
   const [lesson, lecture] = useState<Stack>()
   const {
-    now: { book, at },
+    now: { book: storedBook, at },
     past,
     future,
   } = stack
   const [live, preview] = useState<Sheet>()
+  const book = useMemo(() => localizeLesson(storedBook, locale), [storedBook, locale])
   const page = live ?? book.pages[at]
   const [api, setApi] = useState<Connection>()
   const [mode, switchMode] = useState<'local' | 'ai'>('local')
-  const [status, save] = useState(readError ? '未保存' : '本机已保存')
-  const [toast, tell] = useState(readError ? '未能读取本机记录，请及时导出课件。' : '')
+  const [status, save] = useState<'unsaved' | 'saved' | 'saving'>(readError ? 'unsaved' : 'saved')
+  const [toast, tell] = useState(readError ? t.readError : '')
   const [panel, open] = useState<Panel>()
   const [draft, review] = useState<Draft>()
   const [pending, replace] = useState<Lesson>()
@@ -189,15 +193,15 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
       else tell(reason)
       return false
     }
-    if (next.pages.length > 150) return rejectChange('一份课件最多 150 页，请另建课件。')
+    if (next.pages.length > 150) return rejectChange(t.pageLimit)
     let points = 0
     for (const p of next.pages) {
-      if (p.strokes.length >= 5000) return rejectChange('本页笔迹过多，请换一页继续书写。')
+      if (p.strokes.length >= 5000) return rejectChange(t.inkLimit)
       for (const stroke of p.strokes) points += stroke.points.length
     }
-    if (points >= 500000) return rejectChange('课件笔迹过多，请另建课件。')
+    if (points >= 500000) return rejectChange(t.lessonLimit)
     if (next.pages.some((s) => s.picture) && new Blob([serialize(next)]).size > 64 * 1024 * 1024) {
-      return rejectChange('课件大小超过 64 MB，请先移除一些图片。')
+      return rejectChange(t.sizeLimit)
     }
     update({ past: [...past.slice(-39), stack.now], now: { book: next, at: index }, future: [] })
     preview(undefined)
@@ -216,7 +220,7 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
   function go(n: number) {
     if (n < 0 || n >= total) return
     resetView(book.pages[n])
-    update({ ...stack, now: { book, at: n } })
+    update({ ...stack, now: { book: storedBook, at: n } })
   }
   function undo(back: boolean) {
     const next = back ? past.at(-1) : future[0]
@@ -265,21 +269,21 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
     }
     if (lesson) return
     let cancelled = false
-    save('保存中…')
-    saveBook(book)
+    save('saving')
+    saveBook(storedBook)
       .then(() => {
-        if (!cancelled) save('本机已保存')
+        if (!cancelled) save('saved')
       })
       .catch(() => {
         if (!cancelled) {
-          save('未保存')
-          tell('本机存储不可用，请及时导出课件。')
+          save('unsaved')
+          tell(t.saveError)
         }
       })
     return () => {
       cancelled = true
     }
-  }, [book, lesson])
+  }, [storedBook, lesson])
   useEffect(() => {
     if (!toast) return
     const id = setTimeout(() => tell(''), 3300)
@@ -304,16 +308,16 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
   }, [])
   async function addPicture(file: File) {
     try {
-      const picture = await pictureFrom(file)
+      const picture = await pictureFrom(file, locale)
       const added =
         page.kind === 'note' && !page.picture && !page.body && !page.strokes.length
           ? patch({ picture })
-          : insert({ ...newSheet('图片讲解'), picture })
+          : insert({ ...newSheet(t.imagePage), picture })
       if (!added) return
       setActiveTool('select')
-      tell('图片已放入板书，拖动可调整位置。')
+      tell(t.imageAdded)
     } catch (e) {
-      tell(e instanceof Error ? e.message : '图片读取失败。')
+      tell(e instanceof Error ? e.message : t.imageError)
     }
   }
   async function loadProject(file: File) {
@@ -322,7 +326,7 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
       replace(deserialize(await file.text()))
       open('replace')
     } catch {
-      tell('请导入有效的 Lino Class 课件文件，大小不超过 64 MB。')
+      tell(t.importError)
     }
   }
   async function clip(box: Box) {
@@ -335,18 +339,18 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
       showRight(true)
       if (innerWidth < 990) showSide(false)
     } catch {
-      tell('框选失败，请重新框选。')
+      tell(t.cropError)
     }
   }
-  function setTool(t: Tool) {
-    setActiveTool(t)
-    if (t === 'crop') {
+  function setTool(chosen: Tool) {
+    setActiveTool(chosen)
+    if (chosen === 'crop') {
       clearCrop()
       if (innerWidth < 840) showRight(false)
-      tell('在白板上拖出矩形，确认前不会发送。')
+      tell(t.cropHint)
     }
-    if (t === 'highlight' && color === colors[0]) paint(colors[4])
-    if (t === 'pen' && color === colors[4]) paint(colors[0])
+    if (chosen === 'highlight' && color === colors[0]) paint(colors[4])
+    if (chosen === 'pen' && color === colors[4]) paint(colors[0])
   }
   useEffect(() => {
     function key(e: KeyboardEvent) {
@@ -402,15 +406,15 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
       download(await snapshot(svg.current!), page.title + '.png')
       close()
     } catch {
-      tell('导出图片失败，请稍后重试。')
+      tell(t.exportError)
     }
   }
   function print(teacher: boolean) {
     try {
-      printHandout(book, teacher)
+      printHandout(book, teacher, locale)
       close()
     } catch {
-      tell('请先加入一道核对过的练习题。')
+      tell(t.noExercises)
     }
   }
   const count = book.pages.filter((s) => s.kind === 'exercise').length
@@ -420,13 +424,13 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
   }
   const nav = (
     <div className="row pager">
-      <Icon title="上一页" action={() => go(at - 1)} off={!at}>
+      <Icon title={t.prev} action={() => go(at - 1)} off={!at}>
         <ChevronLeft />
       </Icon>
       <span>
         {at + 1} / {total}
       </span>
-      <Icon title="下一页" action={() => go(at + 1)} off={at === total - 1}>
+      <Icon title={t.next} action={() => go(at + 1)} off={at === total - 1}>
         <ChevronRight />
       </Icon>
     </div>
@@ -445,26 +449,27 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
               <img src="./mark.svg" alt="Lino Class" />
               <span aria-hidden="true">Lino Class</span>
             </div>
-            <button className="bookName" title="课件菜单" onClick={() => open('file')}>
+            <button className="bookName" title={t.lessonMenu} onClick={() => open('file')}>
               <span>{book.title}</span>
               <ChevronDown />
             </button>
             <span className="saveState">
-              {status === '未保存' ? <CloudOff /> : <CheckCircle2 />}
-              {status}
+              {status === 'unsaved' ? <CloudOff /> : <CheckCircle2 />}
+              {t[status]}
             </span>
             <div className="row topActions">
-              <button title="设置 API" onClick={() => open('api')}>
+              <LanguagePicker />
+              <button className="apiButton" title={t.apiSettings} onClick={() => open('api')}>
                 <KeyRound />
-                {api ? nameOf(api) : '接入 API'}
+                {api ? nameOf(api, locale) : t.connect}
               </button>
-              <button className="outline" onClick={() => open('export')} title="导出">
+              <button className="outline" onClick={() => open('export')} title={t.export}>
                 <Download />
-                <span>导出</span>
+                <span>{t.export}</span>
               </button>
               <button className="primary" onClick={begin}>
                 <Play fill="currentColor" />
-                <span>开始授课</span>
+                <span>{t.start}</span>
               </button>
             </div>
           </>
@@ -474,7 +479,7 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
             {nav}
             <button className="outline" onClick={leave}>
               <X />
-              结束授课
+              {t.end}
             </button>
           </>
         )}
@@ -485,9 +490,9 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
             <div className="sideHead">
               <div>
                 <Layers3 />
-                课堂流程
+                {t.plan}
               </div>
-              <Icon title="收起课堂流程" action={() => showSide(false)}>
+              <Icon title={t.collapsePlan} action={() => showSide(false)}>
                 <PanelLeft />
               </Icon>
             </div>
@@ -500,7 +505,7 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
                     onClick={() => go(i)}
                   >
                     <div className="thumb">
-                      <Board page={s} revealed={s.kind === 'proof'} grid={false} />
+                      <Board locale={locale} page={s} revealed={s.kind === 'proof'} grid={false} />
                     </div>
                     <span className="slideText">
                       <i>{String(i + 1).padStart(2, '0')}</i>
@@ -508,7 +513,7 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
                     </span>
                   </button>
                   <button
-                    aria-label={s.title + ' 页面操作'}
+                    aria-label={s.title + ' · ' + t.actions}
                     className="more"
                     onClick={() => {
                       if (at !== i) go(i)
@@ -521,23 +526,23 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
               ))}
               <button className="addButton" onClick={() => open('add')}>
                 <Plus />
-                添加页面
+                {t.addPage}
               </button>
             </div>
             <button className="help" onClick={() => open('help')}>
               <CircleHelp />
-              使用指南
+              {t.guide}
             </button>
           </aside>
         )}
         {rail && (
-          <button className="scrim left" aria-label="关闭课堂流程" onClick={() => showSide(false)} />
+          <button className="scrim left" aria-label={t.closePlan} onClick={() => showSide(false)} />
         )}
         <section className="studio">
           <div className="boardHead">
             {!lesson && !rail && (
               <Icon
-                title="课堂流程"
+                title={t.plan}
                 action={() => {
                   showSide(true)
                   if (innerWidth < 990) showRight(false)
@@ -548,11 +553,11 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
             )}
             {!lesson && (
               <>
-                <button className="editTitle" title="编辑页面" onClick={edit}>
+                <button className="editTitle" title={t.editPage} onClick={edit}>
                   <span>{page.title}</span>
                   <Pencil />
                 </button>
-                <Icon title="添加页面" action={() => open('add')}>
+                <Icon title={t.addPage} action={() => open('add')}>
                   <Plus />
                 </Icon>
               </>
@@ -561,26 +566,31 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
               {page.kind !== 'note' && (
                 <button className="reveal" aria-pressed={reveal} onClick={() => see(!reveal)}>
                   {reveal ? <EyeOff /> : <Eye />}
-                  {reveal ? '隐藏' : '揭示'}
-                  {page.kind === 'proof' ? '结论' : '答案'}
+                  {page.kind === 'proof'
+                    ? reveal
+                      ? t.hideConclusion
+                      : t.showConclusion
+                    : reveal
+                      ? t.hideAnswer
+                      : t.showAnswer}
                 </button>
               )}
               {page.kind === 'proof' && (
-                <Icon title="重置边长" action={() => patch({ a: 3, b: 4 })}>
+                <Icon title={t.resetLegs} action={() => patch({ a: 3, b: 4 })}>
                   <RotateCcw />
                 </Icon>
               )}
               {!lesson && !assist && (
                 <button
                   className="reveal"
-                  title="出题助手"
+                  title={t.assistant}
                   onClick={() => {
                     showRight(true)
                     if (innerWidth < 990) showSide(false)
                   }}
                 >
                   <Sparkles />
-                  出题
+                  {t.ask}
                 </button>
               )}
             </div>
@@ -592,6 +602,7 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
                 style={{ width: boardWidth * zoom, touchAction: tool === 'select' ? 'auto' : 'none' }}
               >
                 <Board
+                  locale={locale}
                   key={page.id}
                   svgRef={svg}
                   page={page}
@@ -607,7 +618,7 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
             </div>
           </div>
           {zoom <= 1 && (
-            <section className="touchDetail" aria-label="当前页面详情">
+            <section className="touchDetail" aria-label={t.pageDetails}>
               {page.kind === 'proof' ? (
                 <>
                   <p>{page.body}</p>
@@ -615,7 +626,7 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
                     {(['a', 'b'] as const).map((leg) => (
                       <div key={leg} className={'leg leg-' + leg}>
                         <Icon
-                          title={'减小直角边 ' + leg}
+                          title={t.decrease + ' ' + leg}
                           off={page[leg] <= 2}
                           action={() => patch({ [leg]: page[leg] - 1 })}
                         >
@@ -625,7 +636,7 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
                           {leg} = {page[leg]}
                         </strong>
                         <Icon
-                          title={'增大直角边 ' + leg}
+                          title={t.increase + ' ' + leg}
                           off={page[leg] >= 8}
                           action={() => patch({ [leg]: page[leg] + 1 })}
                         >
@@ -640,15 +651,12 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
                 </>
               ) : (
                 <>
-                  <p>
-                    {page.body ||
-                      (page.picture
-                        ? '切换到选择工具，拖动图片调整位置。'
-                        : '选择画笔开始书写，或点击编辑按钮输入板书。')}
-                  </p>
+                  <p>{page.body || (page.picture ? t.moveImage : t.writeHint)}</p>
                   {page.exercise && reveal && (
                     <p>
-                      <b>答案　{page.exercise.answer}</b>
+                      <b>
+                        {t.answer}　{page.exercise.answer}
+                      </b>
                       <br />
                       {page.exercise.explanation}
                     </p>
@@ -659,19 +667,19 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
           )}
           <div className="toolbar">
             <div className="tools">
-              {tools.map(([id, text, C]) =>
+              {tools.map(([id, C]) =>
                 lesson && id === 'crop' ? null : (
-                  <Icon key={id} title={text} pressed={tool === id} action={() => setTool(id)}>
+                  <Icon key={id} title={t[id]} pressed={tool === id} action={() => setTool(id)}>
                     <C />
                   </Icon>
                 ),
               )}
               {!lesson && (
                 <>
-                  <Icon title="插入图片" action={() => picFile.current?.click()}>
+                  <Icon title={t.insertImage} action={() => picFile.current?.click()}>
                     <ImagePlus />
                   </Icon>
-                  <Icon title="编辑文字" action={edit}>
+                  <Icon title={t.editText} action={edit}>
                     <SquarePen />
                   </Icon>
                 </>
@@ -681,7 +689,7 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
                 {colors.map((c, i) => (
                   <button
                     aria-pressed={color === c}
-                    title={['蓝色', '墨黑', '朱红', '青绿', '金黄'][i]}
+                    title={[t.blue, t.black, t.red, t.green, t.gold][i]}
                     key={c}
                     onClick={() => {
                       paint(c)
@@ -693,10 +701,10 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
                 ))}
               </div>
               <span className="divider" />
-              <Icon title="撤销" action={() => undo(true)} off={!past.length}>
+              <Icon title={t.undo} action={() => undo(true)} off={!past.length}>
                 <Undo2 />
               </Icon>
-              <Icon title="重做" action={() => undo(false)} off={!future.length}>
+              <Icon title={t.redo} action={() => undo(false)} off={!future.length}>
                 <Redo2 />
               </Icon>
             </div>
@@ -705,30 +713,30 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
             {!lesson ? nav : <span />}
             <span className="tip">
               {lesson
-                ? '课堂批注仅本次可见'
+                ? t.temporaryInk
                 : tool === 'crop'
-                  ? '框选后预览发送范围'
+                  ? t.cropPreview
                   : tool === 'select' && page.kind === 'proof'
-                    ? '拖动蓝色或绿色圆点，改变直角边长'
+                    ? t.dragHint
                     : tool === 'select'
-                      ? '点击标题或编辑按钮修改内容'
-                      : '使用鼠标、手写笔或触摸屏批注'}
+                      ? t.editHint
+                      : t.drawHint}
             </span>
             <div className="row scale">
-              <Icon title="点阵背景" pressed={grid} action={() => showGrid(!grid)}>
+              <Icon title={t.grid} pressed={grid} action={() => showGrid(!grid)}>
                 <Grid2X2 />
               </Icon>
-              <Icon title="缩小" off={zoom <= 0.75} action={() => setZoom(zoom - 0.25)}>
+              <Icon title={t.zoomOut} off={zoom <= 0.75} action={() => setZoom(zoom - 0.25)}>
                 <Minus />
               </Icon>
-              <button className="percent" onClick={() => setZoom(1)} title="重置缩放">
+              <button className="percent" onClick={() => setZoom(1)} title={t.zoomReset}>
                 {zoom * 100}%
               </button>
-              <Icon title="放大" off={zoom >= 3} action={() => setZoom(zoom + 0.25)}>
+              <Icon title={t.zoomIn} off={zoom >= 3} action={() => setZoom(zoom + 0.25)}>
                 <Plus />
               </Icon>
               <Icon
-                title="适应窗口"
+                title={t.fit}
                 action={() => {
                   setZoom(1)
                   canvas.current?.scrollTo(0, 0)
@@ -740,7 +748,11 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
           </div>
         </section>
         {assist && (
-          <button className="scrim right" aria-label="关闭出题助手" onClick={() => showRight(false)} />
+          <button
+            className="scrim right"
+            aria-label={t.closeAssistant}
+            onClick={() => showRight(false)}
+          />
         )}
         {!lesson && (
           <Assistant
@@ -797,7 +809,7 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
             switchMode(c ? 'ai' : 'local')
             close()
             if (c) showRight(true)
-            tell(c ? '已启用 ' + nameOf(c) : '密钥已清除')
+            tell(c ? t.enabled.replace('{name}', () => nameOf(c, locale)) : t.keyRemoved)
           }}
         />
       )}
@@ -819,37 +831,37 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
             if (!added) return
             close()
             see(false)
-            tell('题卡已保存，答案已隐藏。')
+            tell(t.cardSaved)
           }}
         />
       )}
       {panel === 'add' && (
-        <Modal title="添加课堂页面" close={close}>
+        <Modal title={t.addClassPage} close={close}>
           <Entry
-            title="空白板书"
+            title={t.blank}
             icon={<FilePlus2 />}
-            hint="书写、插入截图或输入文字"
-            action={() => insert(newSheet())}
+            hint={t.blankHint}
+            action={() => insert(newSheet(t.blank))}
           />
           <Entry
-            title="互动探究 · 勾股定理"
+            title={t.explore}
             icon={<TriangleRight />}
-            hint="拖动直角边，验证面积关系"
-            action={() => insert(proofSheet())}
+            hint={t.exploreHint}
+            action={() => insert(proofSheet(locale))}
           />
           <Entry
-            title="手动编写练习"
+            title={t.manual}
             icon={<SquarePen />}
-            hint="填写题干和教师解析"
+            hint={t.manualHint}
             action={() => {
               close()
-              review({ title: '随堂练习', question: '', answer: '', explanation: '', level: '基础' })
+              review({ title: t.exercise, question: '', answer: '', explanation: '', level: '基础' })
             }}
           />
           <Entry
-            title="从图片新建"
+            title={t.fromImage}
             icon={<ImagePlus />}
-            hint="PNG、JPEG、WebP，最大 12 MB"
+            hint={t.imageHint}
             action={() => {
               close()
               picFile.current?.click()
@@ -858,23 +870,23 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
         </Modal>
       )}
       {panel === 'actions' && (
-        <Modal title="页面操作" close={close}>
-          <Entry title="编辑内容" icon={<Pencil />} action={edit} />
+        <Modal title={t.actions} close={close}>
+          <Entry title={t.edit} icon={<Pencil />} action={edit} />
           <Entry
-            title="复制页面"
+            title={t.duplicate}
             icon={<Copy />}
             action={() => insert({ ...page, id: crypto.randomUUID() })}
           />
-          <Entry title="向前移动" icon={<ArrowUp />} disabled={at === 0} action={() => move(-1)} />
+          <Entry title={t.up} icon={<ArrowUp />} disabled={at === 0} action={() => move(-1)} />
           <Entry
-            title="向后移动"
+            title={t.down}
             icon={<ArrowDown />}
             disabled={at === total - 1}
             action={() => move(1)}
           />
           {page.picture && (
             <Entry
-              title="移除图片"
+              title={t.removeImage}
               action={() => {
                 patch({ picture: undefined })
                 close()
@@ -883,7 +895,7 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
             />
           )}
           <Entry
-            title="删除页面"
+            title={t.delete}
             disabled={total === 1}
             icon={<Trash2 />}
             action={() => open('remove')}
@@ -891,11 +903,11 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
         </Modal>
       )}
       {panel === 'remove' && (
-        <Modal title="删除页面" close={close}>
-          <p>确定删除「{page.title}」吗？</p>
+        <Modal title={t.delete} close={close}>
+          <p>{t.deletePrompt.replace('{title}', () => page.title)}</p>
           <footer>
             <button className="outline" onClick={close}>
-              取消
+              {t.cancel}
             </button>
             <button
               className="primary"
@@ -907,30 +919,30 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
                 close()
               }}
             >
-              确认删除
+              {t.confirmDelete}
             </button>
           </footer>
         </Modal>
       )}
       {panel === 'edit' && !draft && (
-        <Modal title="编辑页面" close={close}>
+        <Modal title={t.editPage} close={close}>
           <form
             onSubmit={(e) => {
               e.preventDefault()
               const f = new FormData(e.currentTarget)
               patch({
-                title: String(f.get('title')).trim() || '空白板书',
+                title: String(f.get('title')).trim() || t.blank,
                 body: String(f.get('body')).trim(),
               })
               close()
             }}
           >
             <label>
-              页面标题
+              {t.pageTitle}
               <input name="title" required maxLength={48} defaultValue={page.title} />
             </label>
             <label>
-              {page.kind === 'proof' ? '探究问题' : '板书文字'}
+              {page.kind === 'proof' ? t.inquiry : t.boardText}
               <textarea
                 name="body"
                 maxLength={page.kind === 'proof' || page.picture ? 66 : 650}
@@ -939,13 +951,13 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
               />
             </label>
             <footer>
-              <button className="primary">保存</button>
+              <button className="primary">{t.save}</button>
             </footer>
           </form>
         </Modal>
       )}
       {panel === 'file' && (
-        <Modal title="我的课件" close={close}>
+        <Modal title={t.myLesson} close={close}>
           <form
             className="rename"
             onSubmit={(e) => {
@@ -957,41 +969,47 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
               }
             }}
           >
-            <input aria-label="课件名称" name="name" required maxLength={72} defaultValue={book.title} />
-            <button className="outline">重命名</button>
+            <input
+              aria-label={t.lessonName}
+              name="name"
+              required
+              maxLength={72}
+              defaultValue={book.title}
+            />
+            <button className="outline">{t.rename}</button>
           </form>
           <Entry
-            title="新建课件"
-            hint="从空白板书开始"
+            title={t.newLesson}
+            hint={t.startBlank}
             icon={<FilePlus2 />}
             action={() => {
-              replace({ title: '新课件', pages: [newSheet()] })
+              replace({ title: t.untitled, pages: [newSheet(t.blank)] })
               open('replace')
             }}
           />
           <Entry
-            title="打开课件文件"
-            hint="导入 Lino Class 的 JSON 课件"
+            title={t.open}
+            hint={t.importHint}
             icon={<FolderOpen />}
             action={() => projectFile.current?.click()}
           />
           <Entry
-            title="载入勾股定理示例"
+            title={t.loadDemo}
             icon={<BookOpen />}
             action={() => {
-              replace(demo())
+              replace(demo(locale))
               open('replace')
             }}
           />
-          <Entry title="使用指南" icon={<CircleHelp />} action={() => open('help')} />
+          <Entry title={t.guide} icon={<CircleHelp />} action={() => open('help')} />
         </Modal>
       )}
       {panel === 'replace' && pending && (
-        <Modal title={'打开「' + pending.title + '」'} close={close}>
-          <p>当前浏览器只自动保存一份课件。打开后会替换当前内容，建议先保存一份文件。</p>
+        <Modal title={t.openTitle.replace('{title}', () => pending.title)} close={close}>
+          <p>{t.replaceHint}</p>
           <footer>
             <button className="outline" onClick={() => download(serialize(book), book.title + '.json')}>
-              下载当前课件
+              {t.download}
             </button>
             <button
               className="primary"
@@ -1002,65 +1020,52 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
                 switchMode('local')
               }}
             >
-              确认打开
+              {t.confirmOpen}
             </button>
           </footer>
         </Modal>
       )}
       {panel === 'export' && (
-        <Modal title="导出与打印" close={close}>
+        <Modal title={t.print} close={close}>
           <Entry
             action={() => {
               download(serialize(book), book.title + '.json')
               close()
             }}
             icon={<FileDown />}
-            title="课件源文件"
-            hint="JSON，保留板书、图片和教师答案，可重新导入"
+            title={t.sourceFile}
+            hint={t.sourceHint}
           />
-          <Entry
-            action={capture}
-            icon={<ImagePlus />}
-            title="当前板书图片"
-            hint="PNG，按当前答案显示状态导出"
-          />
-          <p>随堂练习 · {count} 道题。可在打印窗口中另存为 PDF。</p>
+          <Entry action={capture} icon={<ImagePlus />} title={t.png} hint={t.pngHint} />
+          <p>{t.count.replace('{count}', String(count))}</p>
           <Entry
             action={() => print(false)}
             icon={<Printer />}
-            title="学生练习单"
-            hint="只含题目与作答区域"
+            title={t.student}
+            hint={t.studentHint}
             disabled={!count}
           />
           <Entry
             action={() => print(true)}
             icon={<Check />}
-            title="教师解析单"
-            hint="包含参考答案和解题过程"
+            title={t.teacher}
+            hint={t.teacherHint}
             disabled={!count}
           />
         </Modal>
       )}
       {panel === 'help' && (
-        <Modal title="从一节互动课开始" close={close}>
-          <p>
-            选「选择与拖动」，拖动直角边上的蓝色和绿色圆点。右侧练习会跟随边长更新。用画笔批注，或粘贴题目截图。
-          </p>
-          <p>
-            在「出题助手」中选难度，核对题目后加入课堂。使用 AI
-            时可拖框选择一小块板书，确认后再发给模型。
-          </p>
-          <p>
-            「开始授课」会暂时收起备课笔迹和答案。用左右方向键翻页，空格揭示，Esc
-            退出。授课中的笔迹和改动在退出后丢弃。
-          </p>
-          <p>课件保存在此浏览器中。换设备前请导出课件文件。</p>
+        <Modal title={t.help} close={close}>
+          <p>{t.helpDrag}</p>
+          <p>{t.helpQuestions}</p>
+          <p>{t.helpPresent}</p>
+          <p>{t.helpSave}</p>
           <footer>
             <a href="https://github.com/taorobotics/lino-class" target="_blank" rel="noreferrer">
-              项目源码
+              {t.source}
             </a>
             <button className="primary" onClick={close}>
-              知道了
+              {t.ok}
             </button>
           </footer>
         </Modal>
@@ -1074,6 +1079,13 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
   )
 }
 const root = createRoot(document.getElementById('root')!)
+function render(start: Lesson, readError = false) {
+  root.render(
+    <LanguageProvider>
+      <App start={start} readError={readError} />
+    </LanguageProvider>,
+  )
+}
 readBook()
-  .then((book) => root.render(<App start={book || demo()} readError={false} />))
-  .catch(() => root.render(<App start={demo()} readError />))
+  .then((book) => render(book || demo()))
+  .catch(() => render(demo(), true))

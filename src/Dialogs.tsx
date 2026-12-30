@@ -1,3 +1,6 @@
+import { useLanguage } from './Language'
+import { messages } from './messages'
+import type { Locale } from './i18n'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowRight, Eye, EyeOff, ShieldCheck, X } from 'lucide-react'
 import { connectionError, type Connection, type Draft } from './questions'
@@ -10,6 +13,7 @@ export function Modal({
   close: () => void
   children: ReactNode
 }) {
+  const { t } = useLanguage()
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const el = ref.current!
@@ -28,7 +32,7 @@ export function Modal({
       <div className="modal">
         <div className="row split">
           <h2>{title}</h2>
-          <button className="icon" type="button" title="关闭" onClick={close}>
+          <button className="icon" type="button" title={t.close} onClick={close}>
             <X />
           </button>
         </div>
@@ -38,7 +42,7 @@ export function Modal({
   )
 }
 
-const providers = [
+const providerList = (t: (typeof messages)[Locale]) => [
   ['LinoRoute', 'https://linoroute.com/v1', 'deepseek-v4.1-flash', 'https://linoroute.com/'],
   ['DeepSeek', 'https://api.deepseek.com', 'deepseek-flash', 'https://platform.deepseek.com/api_keys'],
   ['OpenAI', 'https://api.openai.com/v1', 'gpt-4.1-mini', 'https://platform.openai.com/api-keys'],
@@ -49,13 +53,13 @@ const providers = [
     'https://aistudio.google.com/apikey',
   ],
   [
-    '阿里云百炼',
+    t.aliyun,
     'https://dashscope.aliyuncs.com/compatible-mode/v1',
     'qwen-plus',
     'https://bailian.console.aliyun.com/',
   ],
   [
-    '硅基流动',
+    t.silicon,
     'https://api.siliconflow.cn/v1',
     'deepseek-ai/DeepSeek-V4-Flash',
     'https://cloud.siliconflow.cn/account/ak',
@@ -66,9 +70,10 @@ const providers = [
     'openai/gpt-4.1-mini',
     'https://openrouter.ai/settings/keys',
   ],
-  ['自定义 · OpenAI 兼容', '', '', ''],
+  [t.customCompatible, '', '', ''],
 ]
-export const nameOf = (c: Connection) => providers.find((v) => v[1] === c.base)?.[0] || '自定义'
+export const nameOf = (c: Connection, locale: Locale) =>
+  providerList(messages[locale]).find((v) => v[1] === c.base)?.[0] || messages[locale].custom
 export function ApiModal({
   current,
   close,
@@ -78,6 +83,8 @@ export function ApiModal({
   close: () => void
   apply: (c?: Connection) => void
 }) {
+  const { locale, t } = useLanguage()
+  const providers = providerList(t)
   const [id, select] = useState(current ? providers.findIndex((v) => v[1] === current.base) : 0)
   const [base, change] = useState(current?.base || providers[0][1])
   const [model, set] = useState(current?.model || providers[0][2])
@@ -92,21 +99,21 @@ export function ApiModal({
     toggle(false)
   }
   return (
-    <Modal title="接入自己的 API" close={close}>
-      <p>本地练习无需密钥。AI 按所选平台计费，框选出题需要支持看图的模型。</p>
+    <Modal title={t.api} close={close}>
+      <p>{t.apiHint}</p>
       <form
         onSubmit={(e) => {
           e.preventDefault()
           const c = { base: base.trim().replace(/\/+$/, ''), model: model.trim(), key: key.trim() }
-          const hint = connectionError(c)
+          const hint = connectionError(c, locale)
           if (hint) return setError(hint)
           if (c.base.includes(c.key) || c.model.includes(c.key) || /^sk-/i.test(c.model))
-            return setError('密钥只能填写在 API Key 栏。')
+            return setError(t.onlyKey)
           apply(c)
         }}
       >
         <label>
-          服务商
+          {t.provider}
           <select
             id="provider"
             value={selected}
@@ -120,14 +127,12 @@ export function ApiModal({
           >
             {providers.map(([v], i) => (
               <option key={v} value={i}>
-                {i === 0 ? v + '  ·  推荐' : v}
+                {i === 0 ? v + '  ·  ' + t.recommended : v}
               </option>
             ))}
           </select>
         </label>
-        {selected === 0 && (
-          <p className="routeInfo">推荐 LinoRoute，用一把密钥切换多家模型。服务由项目作者运营。</p>
-        )}
+        {selected === 0 && <p className="routeInfo">{t.routeInfo}</p>}
         {!link && (
           <label>
             Base URL
@@ -148,7 +153,7 @@ export function ApiModal({
           <label htmlFor="key">API Key</label>
           {link && (
             <a href={link} rel="noreferrer" target="_blank">
-              前往 {name}
+              {t.visit.replace('{name}', () => name)}
               <ArrowRight />
             </a>
           )}
@@ -158,7 +163,7 @@ export function ApiModal({
             id="key"
             autoComplete="off"
             type={visible ? 'text' : 'password'}
-            placeholder="粘贴当前服务商的密钥"
+            placeholder={t.pasteKey}
             required
             value={key}
             onChange={(e) => write(e.target.value)}
@@ -166,25 +171,25 @@ export function ApiModal({
           <button
             type="button"
             className="icon"
-            title={visible ? '隐藏密钥' : '显示密钥'}
+            title={visible ? t.hideKey : t.showKey}
             onClick={() => toggle(!visible)}
           >
             {visible ? <EyeOff /> : <Eye />}
           </button>
         </div>
         <label>
-          模型 ID
+          {t.model}
           <input
             id="model"
             value={model}
             required
             onChange={(e) => set(e.target.value)}
-            placeholder="输入完整模型 ID"
+            placeholder={t.modelHintId}
           />
         </label>
         <p className="info">
           <ShieldCheck />
-          密钥仅留在当前页，刷新即清除。确认发送后浏览器直连 {base || '所选地址'}，需服务商允许跨域请求。
+          {t.keyNotice.replace('{base}', () => base || t.address)}
         </p>
         {error && (
           <p className="error" role="alert">
@@ -194,13 +199,13 @@ export function ApiModal({
         <footer>
           {current && (
             <button type="button" className="danger push" onClick={() => apply()}>
-              清除密钥
+              {t.clearKey}
             </button>
           )}
           <button type="button" className="outline" onClick={close}>
-            取消
+            {t.cancel}
           </button>
-          <button className="primary">本页使用</button>
+          <button className="primary">{t.useKey}</button>
         </footer>
       </form>
     </Modal>
@@ -218,6 +223,7 @@ export function Review({
   close: () => void
   edit?: boolean
 }) {
+  const { t } = useLanguage()
   const [data, set] = useState(draft)
   const field = (
     key: 'title' | 'question' | 'answer' | 'explanation',
@@ -239,27 +245,27 @@ export function Review({
     )
   }
   return (
-    <Modal title={edit ? '编辑课堂练习' : '核对练习题'} close={close}>
+    <Modal title={edit ? t.editExercise : t.review} close={close}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
           apply(data)
         }}
       >
-        {field('title', '标题', 72)}
-        {field('question', '题干', 2400, 3)}
-        {field('answer', '答案', 1800, 2)}
-        {field('explanation', '解析', 3200, 3)}
+        {field('title', t.title, 72)}
+        {field('question', t.question, 2400, 3)}
+        {field('answer', t.answer, 1800, 2)}
+        {field('explanation', t.explanation, 3200, 3)}
         <label className="row verify">
           <input type="checkbox" key={JSON.stringify(data)} required />
-          我已核对题目、答案和解析
+          {t.checked}
         </label>
         <footer>
           <button className="outline" type="button" onClick={close}>
-            取消
+            {t.cancel}
           </button>
           <button className="primary" disabled={Object.values(data).some((v) => !v.trim())}>
-            {edit ? '保存题卡' : '加入课堂'}
+            {edit ? t.saveQuestion : t.addQuestion}
           </button>
         </footer>
       </form>

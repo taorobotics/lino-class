@@ -1,6 +1,8 @@
 import { useId, useRef, type KeyboardEvent, type PointerEvent } from 'react'
+import { tr, type Locale } from './i18n.ts'
 
 type Props = {
+  locale?: Locale
   a: number
   b: number
   revealed: boolean
@@ -27,7 +29,6 @@ const muted = '#64738a'
 const rule = '#dce3ee'
 const math = 'Cambria, Georgia, "Times New Roman", serif'
 const numbers = 'Inter, "Segoe UI", Arial, sans-serif'
-const ui = '"PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif'
 const snap = (value: number) => Math.max(2, Math.min(8, Math.round(value)))
 
 /** Grid lines are one real unit apart, including on non-integral square sides. */
@@ -51,7 +52,13 @@ function Square({
   return (
     <g transform={transform}>
       <rect width={size} height={size} fill={color} fillOpacity={0.105} />
-      <path d={lines.join(' ')} fill="none" stroke={color} strokeOpacity={0.43} strokeWidth={1.05} />
+      <path
+        d={lines.join(' ')}
+        fill="none"
+        stroke={color}
+        strokeOpacity={0.43}
+        strokeWidth={1.05}
+      />
       <rect width={size} height={size} stroke={color} strokeWidth={2.2} fill="none" />
     </g>
   )
@@ -92,7 +99,12 @@ function Area({
   )
 }
 
-function Calculation({ a, b, revealed }: Pick<Props, 'a' | 'b' | 'revealed'>) {
+function Calculation({
+  a,
+  b,
+  revealed,
+  locale,
+}: Required<Pick<Props, 'a' | 'b' | 'revealed' | 'locale'>>) {
   const area = a * a + b * b
   const c = Math.sqrt(area)
   const exact = Number.isInteger(c)
@@ -108,7 +120,13 @@ function Calculation({ a, b, revealed }: Pick<Props, 'a' | 'b' | 'revealed'>) {
         <path d="M9 1V17 M1 9H17" />
       </g>
       <text x={28} y={17} fill={muted} fontSize={15}>
-        每个整格的面积为 1
+        {tr(
+          locale,
+          '每个整格的面积为 1',
+          '每個整格的面積為 1',
+          'Each full cell has area 1',
+          '1 マスの面積は 1',
+        )}
       </text>
       <g fontFamily={math} fontSize={21} fontStyle="italic" fontWeight={600}>
         <text x={246} y={18} fill={blue}>
@@ -127,7 +145,14 @@ function Calculation({ a, b, revealed }: Pick<Props, 'a' | 'b' | 'revealed'>) {
           { symbol: 'c', x: 346, color: gold, value: revealed ? area : '?' },
         ].map(({ symbol, x, color, value }) => (
           <g key={symbol} fill={color}>
-            <text x={x - 9} y={106} fontFamily={math} fontWeight={600} fontStyle="italic" fontSize={54}>
+            <text
+              x={x - 9}
+              y={106}
+              fontFamily={math}
+              fontWeight={600}
+              fontStyle="italic"
+              fontSize={54}
+            >
               {symbol}
             </text>
             <text x={x + 14} y={85} fontFamily={math} fontWeight={600} fontSize={29}>
@@ -167,7 +192,7 @@ function Calculation({ a, b, revealed }: Pick<Props, 'a' | 'b' | 'revealed'>) {
             <path d="M1 1L20 16" stroke={gold} strokeWidth={2.6} />
           </g>
           <text x={30} y={237} fontSize={16} fontWeight={600} fill={ink}>
-            斜边长度
+            {tr(locale, '斜边长度', '斜邊長度', 'Hypotenuse length', '斜辺の長さ')}
           </text>
           <g transform={`translate(${(392 - equationWidth) / 2} 308)`} fill={ink} fontFamily={math}>
             <text y={0} fontSize={52} fontStyle="italic" fontWeight={600} fill={gold}>
@@ -203,13 +228,25 @@ function Calculation({ a, b, revealed }: Pick<Props, 'a' | 'b' | 'revealed'>) {
       ) : (
         <>
           <text y={242} fontSize={18} fill={ink} fontWeight={600}>
-            先猜一猜
+            {tr(locale, '先猜一猜', '先猜一猜', 'Make a prediction', '予想してみよう')}
           </text>
           <text y={282} fontSize={20} fill={ink}>
-            把蓝色和绿色正方形的面积相加，
+            {tr(
+              locale,
+              '把蓝色和绿色正方形的面积相加，',
+              '把藍色和綠色正方形的面積相加，',
+              'Add the blue and green areas.',
+              '青と緑の正方形の面積を足すと、',
+            )}
           </text>
           <text y={314} fontSize={20} fill={ink}>
-            与橙色正方形的面积有什么关系？
+            {tr(
+              locale,
+              '与橙色正方形的面积有什么关系？',
+              '和橘色正方形的面積有什麼關係？',
+              'How does the orange area compare?',
+              'オレンジの正方形の面積と比べると？',
+            )}
           </text>
         </>
       )}
@@ -219,14 +256,20 @@ function Calculation({ a, b, revealed }: Pick<Props, 'a' | 'b' | 'revealed'>) {
           <path d="M2 -6a11 11 0 0 0 0 12M20 -6a11 11 0 0 1 0 12" />
         </g>
         <text x={33} y={5} fill={muted} fontSize={15}>
-          拖动蓝色或绿色顶点，观察面积变化。
+          {tr(
+            locale,
+            '拖动蓝色或绿色顶点，观察面积变化。',
+            '拖曳藍色或綠色頂點，觀察面積變化。',
+            'Drag the blue or green dot to compare areas.',
+            '青か緑の頂点を動かして面積の変化を見よう。',
+          )}
         </text>
       </g>
     </g>
   )
 }
 
-export default function Proof({ a, b, revealed, interactive, onChange }: Props) {
+export default function Proof({ a, b, revealed, interactive, onChange, locale = 'zh-CN' }: Props) {
   const id = useId()
   const drag = useRef<Drag | null>(null)
   const enabled = interactive && !!onChange
@@ -299,13 +342,21 @@ export default function Proof({ a, b, revealed, interactive, onChange }: Props) 
         transform={horizontal ? `translate(${w} 0)` : `translate(0 ${-h})`}
         role={enabled ? 'slider' : undefined}
         tabIndex={enabled ? 0 : undefined}
-        aria-label={`直角边 ${leg}`}
+        aria-label={tr(
+          locale,
+          `直角边 ${leg}`,
+          `直角邊 ${leg}`,
+          `Leg ${leg}`,
+          `直角をはさむ辺 ${leg}`,
+        )}
         aria-orientation={horizontal ? 'horizontal' : 'vertical'}
         aria-valuemin={2}
         aria-valuemax={8}
         aria-valuenow={horizontal ? a : b}
         style={
-          enabled ? { touchAction: 'none', cursor: horizontal ? 'ew-resize' : 'ns-resize' } : undefined
+          enabled
+            ? { touchAction: 'none', cursor: horizontal ? 'ew-resize' : 'ns-resize' }
+            : undefined
         }
         onPointerDown={(e) => begin(e, leg)}
         onPointerMove={(e) => change(e, false)}
@@ -328,15 +379,21 @@ export default function Proof({ a, b, revealed, interactive, onChange }: Props) 
   return (
     <g
       role="group"
+      lang={locale}
       aria-labelledby={id}
-      fontFamily={ui}
       strokeLinejoin="round"
       strokeLinecap="round"
       style={{ userSelect: 'none' }}
       pointerEvents={enabled ? undefined : 'none'}
     >
       <desc id={id}>
-        直角三角形的三边各有一个正方形，直角边 a 为 {a}，直角边 b 为 {b}。
+        {tr(
+          locale,
+          `直角三角形的三边各有一个正方形，直角边 a 为 ${a}，直角边 b 为 ${b}。`,
+          `直角三角形的三邊各有一個正方形，直角邊 a 為 ${a}，直角邊 b 為 ${b}。`,
+          `A square on each side of a right triangle with legs a = ${a} and b = ${b}.`,
+          `直角三角形の各辺に正方形があります。直角をはさむ辺の長さは a が ${a}、b が ${b} です。`,
+        )}
       </desc>
       <g transform={`translate(${311 - w / 2} ${409 + h / 2})`}>
         <Square length={a} unit={unit} color={blue} transform="translate(0 0)" />
@@ -391,7 +448,7 @@ export default function Proof({ a, b, revealed, interactive, onChange }: Props) 
         {handle('a')}
         {handle('b')}
       </g>
-      <Calculation a={a} b={b} revealed={revealed} />
+      <Calculation a={a} b={b} revealed={revealed} locale={locale} />
     </g>
   )
 }

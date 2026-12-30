@@ -14,6 +14,12 @@
   --pale: #eef3ff;
   --paper: #f2f5fb;
 }
+:root:lang(zh-Hant) {
+  font-family: 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+}
+:root:lang(ja) {
+  font-family: 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', sans-serif;
+}
 body,
 h1,
 h2,
@@ -224,17 +230,50 @@ header {
   color: #26907f;
   width: 15px;
 }
+.languagePicker {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  padding: 8px;
+  gap: 6px;
+  border-radius: 8px;
+  color: #475b77;
+  font-size: 13px;
+  font-weight: 500;
+}
+.languagePicker .lucide {
+  width: 16px;
+}
+.languagePicker .lucide:last-of-type {
+  width: 13px;
+}
+.languagePicker:hover,
+.languagePicker:focus-within {
+  color: var(--blue);
+  background: var(--pale);
+}
+.languagePicker:focus-within {
+  outline: 2px solid #779dff;
+}
+.languagePicker select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
 .topActions {
   margin-left: auto;
   gap: 12px;
   flex-shrink: 0;
 }
-.topActions button:first-child {
+.topActions .apiButton {
   padding: 8px 9px;
   color: #475b77;
   font-size: 13px;
 }
-.topActions button:first-child:hover {
+.topActions .apiButton:hover {
   color: var(--blue);
 }
 .topActions .primary {
@@ -331,7 +370,15 @@ header {
   margin: 9px 25px 0 1px;
   font-size: 13px;
 }
+.slideText span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .slideText i {
+  align-self: flex-start;
   font-size: 11px;
   font-style: normal;
   font-weight: 600;
@@ -347,7 +394,9 @@ header {
 .more {
   position: absolute;
   right: -3px;
-  bottom: -1px;
+  top: 0;
+  /* Align with the first title line below the 3:2 thumbnail. */
+  margin-top: calc(66.6667% + 8px);
   width: 24px;
   height: 24px;
 }
@@ -1026,6 +1075,16 @@ p.error,
   }
 }
 @media (max-width: 839px) {
+  .languagePicker span,
+  .languagePicker .lucide:last-of-type {
+    display: none;
+  }
+  .languagePicker .lucide {
+    width: 18px;
+  }
+  .topActions {
+    gap: 6px;
+  }
   .assistant {
     position: absolute;
     top: 0;
@@ -1068,7 +1127,7 @@ p.error,
   .topActions {
     gap: 6px;
   }
-  .topActions button:first-child {
+  .topActions .apiButton {
     font-size: 12px;
     padding: 7px 4px;
   }
@@ -1240,13 +1299,23 @@ p.error,
     font-size: 19px;
   }
 }
-@media (max-width: 480px) {
-  .topActions button:first-child {
+@media (max-width: 520px) {
+  .topActions {
+    gap: 2px;
+  }
+  .topActions .primary {
+    margin-left: 4px;
+  }
+  .teaching header button.outline {
+    flex-shrink: 0;
+  }
+
+  .topActions .apiButton {
     font-size: 0;
     gap: 0;
     padding: 8px;
   }
-  .topActions button:first-child svg {
+  .topActions .apiButton svg {
     width: 18px;
   }
   .teaching header button.outline {
@@ -1256,6 +1325,19 @@ p.error,
   }
   .teaching header .pager {
     gap: 1px;
+  }
+}
+@media (max-width: 370px) {
+  header {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+  .topActions .primary {
+    padding-inline: 7px;
+  }
+  .topActions .primary svg,
+  .controls .reveal svg {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

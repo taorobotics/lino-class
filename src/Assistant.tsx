@@ -1,3 +1,5 @@
+import { useLanguage } from './Language'
+import { levelLabel } from './i18n'
 import { useState, useEffect, useRef } from 'react'
 import {
   RefreshCw,
@@ -42,6 +44,7 @@ export default function Assistant({
   direction,
   switchMode,
 }: Props) {
+  const { locale, t } = useLanguage()
   const [level, levelSet] = useState<Level>('基础')
   const [index, next] = useState(0)
   const [aiDraft, show] = useState<Draft>()
@@ -53,11 +56,11 @@ export default function Assistant({
   const active = useRef<AbortController | null>(null)
   const proof = page.kind === 'proof',
     ai = direction === 'ai'
-  const draft = ai ? aiDraft : proof ? localQuestion(page.a, page.b, level, index) : undefined
+  const draft = ai ? aiDraft : proof ? localQuestion(page.a, page.b, level, index, locale) : undefined
   const context = image
     ? ''
     : proof
-      ? '勾股定理。直角三角形的两条直角边长分别为 ' + page.a + ' 和 ' + page.b + '。'
+      ? t.proofContext.replace('{a}', String(page.a)).replace('{b}', String(page.b))
       : page.title + '\n' + page.body
   useEffect(() => () => active.current?.abort(), [])
   useEffect(() => {
@@ -66,8 +69,8 @@ export default function Assistant({
     warn('')
     preview(false)
     active.current?.abort()
-  }, [page.body, page.title, page.a, page.b, image, connection])
-  const manual: Draft = { title: '随堂练习', question: '', answer: '', explanation: '', level }
+  }, [page.body, page.title, page.a, page.b, image, connection, locale])
+  const manual: Draft = { title: t.exercise, question: '', answer: '', explanation: '', level }
   async function generate() {
     if (!connection || busy) return
     preview(false)
@@ -80,13 +83,14 @@ export default function Assistant({
         connection,
         { context, level, instruction: prompt.trim(), image },
         ctrl.signal,
+        locale,
       )
       if (!ctrl.signal.aborted) {
         show(q)
         solve(false)
       }
     } catch (e) {
-      if (!ctrl.signal.aborted) warn(e instanceof Error ? e.message : '出题失败，请重试。')
+      if (!ctrl.signal.aborted) warn(e instanceof Error ? e.message : t.failed)
     } finally {
       wait(false)
     }
@@ -96,9 +100,9 @@ export default function Assistant({
       <div className="sideHead">
         <div>
           <Sparkles />
-          出题助手
+          {t.assistant}
         </div>
-        <button className="icon" title="收起出题助手" onClick={close}>
+        <button className="icon" title={t.collapseAssistant} onClick={close}>
           <X />
         </button>
       </div>
@@ -118,19 +122,19 @@ export default function Assistant({
               {k === 'ai' ? (
                 <>
                   <WandSparkles />
-                  AI 出题
+                  {t.ai}
                 </>
               ) : (
-                '本地练习'
+                t.local
               )}
             </button>
           ))}
         </div>
-        <div className="eyeline">出题素材</div>
+        <div className="eyeline">{t.material}</div>
         {ai && image ? (
           <div className="cropThumb">
-            <img src={image} alt="选中的板书区域" />
-            <button className="icon" title="移除选区" onClick={clear}>
+            <img src={image} alt={t.selected} />
+            <button className="icon" title={t.clearSelection} onClick={clear}>
               <X />
             </button>
           </div>
@@ -148,12 +152,12 @@ export default function Assistant({
         {ai && (
           <button className="scan" disabled={busy} onClick={crop}>
             <Scan />
-            {image ? '重新框选' : '框选板书或截图'}
+            {image ? t.reselect : t.selectArea}
           </button>
         )}
         {(ai || proof) && (
           <>
-            <div className="eyeline">题目难度</div>
+            <div className="eyeline">{t.difficulty}</div>
             <div className="levels">
               {(['基础', '变式', '挑战'] as Level[]).map((l) => (
                 <button
@@ -167,7 +171,7 @@ export default function Assistant({
                     solve(false)
                   }}
                 >
-                  {l}
+                  {levelLabel(l, locale)}
                 </button>
               ))}
             </div>
@@ -176,7 +180,7 @@ export default function Assistant({
         {ai && (
           <>
             <label className="eyeline" htmlFor="instruction">
-              出题要求
+              {t.instructions}
             </label>
             <textarea
               id="instruction"
@@ -185,23 +189,23 @@ export default function Assistant({
               maxLength={1400}
               value={prompt}
               onChange={(e) => write(e.target.value)}
-              placeholder="例如，换成操场测距的情境，保留相同的知识点。"
+              placeholder={t.example}
             />
             {connection ? (
               <button className="providerLink" onClick={configure}>
-                {nameOf(connection)} · {connection.model}
+                {nameOf(connection, locale)} · {connection.model}
               </button>
             ) : (
-              <p className="hint">连接你自己的模型。推荐 LinoRoute，也可选其他兼容服务。</p>
+              <p className="hint">{t.modelHint}</p>
             )}
             {busy ? (
               <button className="outline full" onClick={() => active.current?.abort()}>
-                正在出题 · 取消
+                {t.generating}
               </button>
             ) : (
-              <button className="primary full" onClick={() => (connection ? preview(true) : configure)}>
+              <button className="primary full" onClick={() => (connection ? preview(true) : configure())}>
                 <Sparkles />
-                {connection ? '预览发送内容' : '接入自己的 API'}
+                {connection ? t.previewRequest : t.api}
               </button>
             )}
             {error && (
@@ -214,7 +218,7 @@ export default function Assistant({
         {draft ? (
           <div className="draftWrap">
             <div className="row split draftTitle">
-              <span>题卡预览</span>
+              <span>{t.preview}</span>
               {!ai && (
                 <button
                   onClick={() => {
@@ -223,7 +227,7 @@ export default function Assistant({
                   }}
                 >
                   <RefreshCw />
-                  换一题
+                  {t.another}
                 </button>
               )}
             </div>
@@ -231,7 +235,7 @@ export default function Assistant({
               <h3>{draft.title}</h3>
               <p>{draft.question}</p>
               <button className="answer" aria-expanded={solution} onClick={() => solve(!solution)}>
-                {solution ? '收起答案' : '查看答案与解析'}
+                {solution ? t.collapseAnswer : t.viewAnswer}
                 <ChevronDown />
               </button>
               {solution && (
@@ -243,19 +247,19 @@ export default function Assistant({
             </section>
             <button className="primary full" onClick={() => review(draft)}>
               <ListPlus />
-              核对并加入课堂
+              {t.reviewAdd}
             </button>
             <div className="privacy">
               <CheckCheck />
-              授课时默认隐藏答案
+              {t.hiddenAnswers}
             </div>
           </div>
         ) : (
           !ai && (
             <div className="secondaryHelp">
-              本地题库配合勾股模型使用。选择互动探究页可继续出题，也可以根据这页内容生成一道新题。
+              {t.localHint}
               <button className="outline full" onClick={() => switchMode('ai')}>
-                根据本页 AI 出题
+                {t.fromPage}
                 <ArrowRight />
               </button>
             </div>
@@ -263,32 +267,33 @@ export default function Assistant({
         )}
         <button className="manual" onClick={() => review(manual)}>
           <PenLine />
-          自己写一道题
+          {t.writeQuestion}
         </button>
       </div>
       {confirm && connection && (
-        <Modal title="确认发送内容" close={() => preview(false)}>
+        <Modal title={t.confirmSend} close={() => preview(false)}>
           <p>
-            将以下素材和出题要求发送到 <strong>{connection.base}</strong>，模型为 {connection.model}
-            。请先移除姓名等个人信息，服务商可能计费。
+            {t.requestNotice.split('{base}')[0]}
+            <strong>{connection.base}</strong>
+            {t.requestNotice.split('{base}')[1].replace('{model}', () => connection.model)}
           </p>
           {image ? (
             <>
-              <img className="previewCrop" src={image} alt="即将发送的板书区域" />
-              <p>本次只附选区图片，请使用支持图片的模型。</p>
+              <img className="previewCrop" src={image} alt={t.sentImage} />
+              <p>{t.imageOnly}</p>
             </>
           ) : (
             <p className="context">{context}</p>
           )}
           <p className="context">
-            {level}题　{prompt || '根据素材生成一道练习。'}
+            {levelLabel(level, locale)} · {prompt || t.defaultPrompt}
           </p>
           <footer>
             <button className="outline" onClick={() => preview(false)}>
-              返回
+              {t.back}
             </button>
             <button onClick={generate} className="primary">
-              发送并出题
+              {t.send}
             </button>
           </footer>
         </Modal>

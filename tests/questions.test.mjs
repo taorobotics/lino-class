@@ -208,3 +208,147 @@ test('deadline aborts a stalled request without waiting in real time', async (t)
   expire()
   await assert.rejects(pending, /超时/)
 })
+
+const locales = {
+  'zh-CN': {
+    labels: ['基础', '变式', '挑战'],
+    language: '简体中文',
+    units: ['厘米', '分米', '平方厘米', '米'],
+    right: ['不是直角三角形。', '是直角三角形。'],
+    title: '求斜边的长',
+    text: /[\u4e00-\u9fff]/,
+  },
+  'zh-Hant': {
+    labels: ['基礎', '變式', '挑戰'],
+    language: '繁體中文',
+    units: ['公分', '分米', '平方公分', '公尺'],
+    right: ['不是直角三角形。', '是直角三角形。'],
+    title: '求斜邊長',
+    text: /[\u4e00-\u9fff]/,
+  },
+  en: {
+    labels: ['Basic', 'Variation', 'Challenge'],
+    language: 'English',
+    units: ['cm', 'dm', 'cm²', 'm'],
+    right: ['No, it is not a right triangle.', 'Yes, it is a right triangle.'],
+    title: 'Find the hypotenuse',
+    text: /[a-z]{2,}/i,
+  },
+  ja: {
+    labels: ['基礎', '応用', '発展'],
+    language: '日本語',
+    units: ['cm', 'dm', 'cm²', 'm'],
+    right: ['直角三角形ではありません。', '直角三角形です。'],
+    title: '斜辺の長さ',
+    text: /[ぁ-んァ-ン]/,
+  },
+}
+
+test('all four languages preserve the exact answer and internal level across the 735 problems', () => {
+  assert.deepEqual(localQuestion(3, 4, '基础', 0, 'zh-CN'), draft)
+  for (const [locale, copy] of Object.entries(locales)) {
+    assert.equal(localQuestion(3, 4, '基础', 0, locale).title, copy.title)
+    for (const level of levels) {
+      for (let index = 0; index < 245; index++) {
+        const reference = localQuestion(3, 4, level, index)
+        const result = localQuestion(3, 4, level, index, locale)
+        assert.equal(result.level, level)
+        if (level === '变式' && index % 5 === 2) {
+          assert.equal(result.answer, copy.right[Number(reference.answer === '是直角三角形。')])
+        } else {
+          const i = locales['zh-CN'].units.findIndex((unit) => reference.answer.endsWith(' ' + unit))
+          assert.notEqual(i, -1)
+          const number = reference.answer.slice(0, reference.answer.lastIndexOf(' '))
+          assert.equal(result.answer, number + ' ' + copy.units[i])
+        }
+        for (const field of ['title', 'question', 'explanation']) {
+          assert.match(result[field], copy.text)
+          assert.doesNotMatch(result[field], /undefined|NaN|\$\{/)
+          if (locale === 'en') assert.doesNotMatch(result[field], /[\u3040-\u9fff]/)
+          if (locale === 'zh-Hant') assert.doesNotMatch(result[field], /边|长|积|图|为|线|题|过|请|则|复|斜边/)
+        }
+      }
+    }
+  }
+})
+
+test('chat and image prompts localize the output language and level, then restore the lesson level', async (t) => {
+  let reply
+  const fetch = t.mock.method(globalThis, 'fetch', async () => completion(JSON.stringify(reply)))
+  for (const [locale, copy] of Object.entries(locales)) {
+    for (const [i, level] of levels.entries()) {
+      const local = localQuestion(3, 4, level, 1, locale)
+      reply = { ...local, level: copy.labels[i] }
+      const input = { level, context: local.title, instruction: local.question }
+      for (const image of [undefined, png]) {
+        const result = await askAI(connection, { ...input, image }, undefined, locale)
+        assert.deepEqual(result, local)
+        const { messages } = JSON.parse(fetch.mock.calls.at(-1).arguments[1].body)
+        assert.ok(messages[0].content.includes(copy.language))
+        assert.ok(messages[0].content.includes(copy.labels[i]))
+        assert.match(messages[0].content, /JSON/)
+        const user = messages[1].content
+        assert.deepEqual(JSON.parse(image ? user[0].text : user), { ...input, level: copy.labels[i] })
+        if (image) assert.equal(user[1].image_url.url, png)
+      }
+      reply.level = copy.labels[(i + 1) % 3]
+      await assert.rejects(askAI(connection, input, undefined, locale), /JSON/)
+    }
+  }
+})
+
+test('localized validation, cancellation and API failures retain redaction and distinguish causes', async (t) => {
+  let status
+  t.mock.method(globalThis, 'fetch', async () => {
+    if (!status) throw Error('sensitive')
+    return new Response('sensitive', { status })
+  })
+  const variants = []
+  for (const locale of Object.keys(locales)) {
+    const errors = []
+    function capture(error) {
+      safeError(error)
+      errors.push(error.message)
+      return true
+    }
+    for (const changes of [
+      { base: 'http://example.test' }, { base: 'https://bad:port' },
+      { base: connection.base + 'models' }, { key: '' }, { model: '' },
+    ]) {
+      errors.push(connectionError({ ...connection, ...changes }, locale))
+    }
+    assert.throws(() => localQuestion(1, 3, '基础', 0, locale), capture)
+    assert.throws(() => localQuestion(2, 3, '基础', -1, locale), capture)
+    for (const extra of [{ image: 'bad' }, { level: 'wrong' }, { context: '', instruction: '' }]) {
+      await assert.rejects(askAI(connection, { ...prompt, ...extra }, undefined, locale), capture)
+    }
+    await assert.rejects(askAI(connection, prompt, AbortSignal.abort('sensitive'), locale), capture)
+    for (status of [400, 401, 404, 429, 503, 200, 0]) {
+      await assert.rejects(askAI(connection, prompt, undefined, locale), capture)
+    }
+    status = 400
+    await assert.rejects(askAI(connection, { ...prompt, image: png }, undefined, locale), capture)
+    assert.equal(new Set(errors).size, errors.length)
+    for (const error of errors) assert.match(error, locales[locale].text)
+    variants.push(errors)
+  }
+  for (let i = 0; i < variants[0].length; i++) {
+    assert.equal(new Set(variants.map((messages) => messages[i])).size, 4)
+  }
+})
+
+test('timeouts are distinct from user cancellation in every language', async (t) => {
+  let expire
+  t.mock.method(globalThis, 'setTimeout', (fn) => {
+    expire = fn
+  })
+  t.mock.method(globalThis, 'fetch', pendingRequest)
+  const timeouts = { 'zh-CN': /超时/, 'zh-Hant': /逾時/, en: /timed out/, ja: /タイムアウト/ }
+  for (const [locale, expected] of Object.entries(timeouts)) {
+    const request = askAI(connection, prompt, undefined, locale)
+    expire()
+    await assert.rejects(request, (error) =>
+      safeError(error) && error.name !== 'AbortError' && expected.test(error.message),
+    )
+  }
+})

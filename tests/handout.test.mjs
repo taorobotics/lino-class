@@ -85,3 +85,107 @@ test('empty lessons fail before creating a print frame', () => {
     }
   }
 })
+
+const labels = {
+  'zh-CN': [
+    '随堂练习',
+    '学生版',
+    '教师版',
+    '共 2 题',
+    '变式',
+    '班级',
+    '姓名',
+    '日期',
+    '参考答案',
+    '解析',
+    /添加.*练习题/,
+  ],
+  'zh-Hant': [
+    '隨堂練習',
+    '學生版',
+    '教師版',
+    '共 2 題',
+    '變式',
+    '班級',
+    '姓名',
+    '日期',
+    '參考答案',
+    '解析',
+    /新增.*練習題/,
+  ],
+  en: [
+    'Worksheet',
+    'Student copy',
+    'Teacher copy',
+    '2 questions',
+    'Variation',
+    'Class',
+    'Name',
+    'Date',
+    'Answer',
+    'Explanation',
+    /Add an exercise/,
+  ],
+  ja: [
+    '練習プリント',
+    '生徒用',
+    '教師用',
+    '全 2 問',
+    '応用',
+    'クラス',
+    '氏名',
+    '日付',
+    '解答例',
+    '解説',
+    /練習問題を追加/,
+  ],
+}
+
+for (const [locale, values] of Object.entries(labels)) {
+  test(`localizes both handout editions without modifying lesson content (${locale})`, () => {
+    const [title, student, teacher, count, level, group, name, date, answer, explanation, empty] =
+      values
+    const copy = handoutHtml(lesson, false, locale)
+    const key = handoutHtml(lesson, true, locale)
+    for (const html of [copy, key]) {
+      assert.ok(html.includes(`<html lang="${locale}">`))
+      assert.ok(html.includes(`${lesson.title} · ${title}`))
+      assert.ok(html.includes(count))
+      assert.ok(html.includes(`<small>${level}</small>`))
+      assert.ok(html.includes(lesson.pages[1].exercise.question))
+    }
+    assert.ok(copy.includes(student))
+    assert.ok(key.includes(teacher))
+    for (const field of [group, name, date]) {
+      assert.ok(copy.includes(`<span>${field}</span>`))
+      assert.ok(!key.includes(`<span>${field}</span>`))
+    }
+    assert.ok(key.includes(`<strong>${answer}</strong>参考值甲`))
+    assert.ok(key.includes(`<strong>${explanation}</strong>推导乙`))
+    assert.doesNotMatch(copy, /<strong>|参考值甲|推导乙/)
+    assert.throws(() => printHandout({ pages: [] }, false, locale), empty)
+  })
+}
+
+test('defaults to Simplified Chinese and uses a singular English count for one exercise', () => {
+  assert.equal(handoutHtml(lesson, true), handoutHtml(lesson, true, 'zh-CN'))
+  const one = { ...lesson, pages: [lesson.pages[1]] }
+  assert.match(handoutHtml(one, false, 'en'), /1 question<\/span>/)
+})
+
+test('print frame uses the selected language and the student document', (t) => {
+  const frame = { style: {}, setAttribute() {}, addEventListener() {} }
+  t.after(() => {
+    delete globalThis.document
+  })
+  globalThis.document = {
+    createElement: (tag) => {
+      assert.equal(tag, 'iframe')
+      return frame
+    },
+    body: { append: (element) => assert.equal(element, frame) },
+  }
+  printHandout(lesson, false, 'ja')
+  assert.match(frame.title, /練習プリント/)
+  assert.equal(frame.srcdoc, handoutHtml(lesson, false, 'ja'))
+})

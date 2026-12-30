@@ -1,3 +1,4 @@
+import { languages, tr, type Locale } from './i18n.ts'
 import type { Draft } from './questions.ts'
 import type { Stroke, Box } from './Ink.tsx'
 
@@ -23,46 +24,124 @@ export const newSheet = (title = '空白板书', body = ''): Sheet => ({
   a: 3,
   b: 4,
 })
-export const proofSheet = (): Sheet => ({
-  ...newSheet('勾股定理', '改变两条直角边，观察三个正方形的面积有什么关系。'),
-  kind: 'proof',
-})
+function examples(locale: Locale) {
+  const text = (zh: string, hant: string, en: string, ja: string) => tr(locale, zh, hant, en, ja)
+  const answer = text('4 米', '4 公尺', '4 m', '4 m')
+  const ladder: Draft = {
+    title: text(
+      '梯子能靠多高？',
+      '梯子能靠多高？',
+      'How high does the ladder reach?',
+      'はしごは何 m の高さまで届く？',
+    ),
+    level: '变式',
+    question: text(
+      '一架长 5 米的梯子靠在竖直的墙上，梯脚距离墙面 3 米。地面水平，梯子的顶端离地面多高？',
+      '一架長 5 公尺的梯子靠在垂直的牆上，梯腳距離牆面 3 公尺。地面水平，梯子的頂端離地面多高？',
+      'A 5 m ladder leans against a vertical wall. Its foot is 3 m from the wall on level ground. How high up the wall does it reach?',
+      '長さ 5 m のはしごを垂直な壁に立てかけました。水平な地面の上で、はしごの下端は壁から 3 m 離れています。上端の高さは何 m ですか。',
+    ),
+    answer,
+    explanation: text(
+      '梯子是直角三角形的斜边。设高度为 h 米，则 h² + 3² = 5²，所以 h² = 16。高度为正，得到 h = 4。',
+      '梯子是直角三角形的斜邊。設高度為 h 公尺，則 h² + 3² = 5²，所以 h² = 16。高度為正，得到 h = 4。',
+      'The ladder is the hypotenuse. For a height of h metres, h² + 3² = 5², so h² = 16. The height is positive, so h = 4.',
+      'はしごが直角三角形の斜辺です。高さを h m とすると、h² + 3² = 5² より h² = 16。高さは正なので h = 4 です。',
+    ),
+  }
+  const path: Draft = {
+    title: text(
+      '走对角线能省多远？',
+      '走對角線能省多遠？',
+      'How much shorter is the shortcut?',
+      '近道で何 m 短くなる？',
+    ),
+    level: '挑战',
+    question: text(
+      '一块长方形草坪长 12 米、宽 5 米。从一个角到对角，沿两条边走比沿对角线直走多走多少米？',
+      '一塊長方形草坪長 12 公尺、寬 5 公尺。從一個角走到對角，沿兩條邊走比沿對角線直走多走多少公尺？',
+      'A rectangular lawn is 12 m long and 5 m wide. To reach the opposite corner, how much farther would you walk along two edges than straight across the diagonal?',
+      '縦 5 m、横 12 m の長方形の芝生があります。一つの頂点から向かいの頂点まで、2 辺に沿って歩くと、対角線を通るより何 m 長くなりますか。',
+    ),
+    answer,
+    explanation: text(
+      '对角线长度为 √(12² + 5²) = 13 米。沿两条边要走 12 + 5 = 17 米，两条路线相差 17 − 13 = 4 米。',
+      '對角線長度為 √(12² + 5²) = 13 公尺。沿兩條邊要走 12 + 5 = 17 公尺，兩條路線相差 17 − 13 = 4 公尺。',
+      'The diagonal is √(12² + 5²) = 13 m. The two edges add up to 12 + 5 = 17 m. The difference is 17 − 13 = 4 m.',
+      '対角線は √(12² + 5²) = 13 m。2 辺の長さの和は 12 + 5 = 17 m なので、差は 17 − 13 = 4 m です。',
+    ),
+  }
+  return {
+    title: text(
+      '八年级数学 · 勾股定理',
+      '八年級數學 · 畢氏定理',
+      'Grade 8 Math · Pythagorean theorem',
+      '数学 · 三平方の定理',
+    ),
+    proof: {
+      title: text('勾股定理', '畢氏定理', 'Pythagorean theorem', '三平方の定理'),
+      body: text(
+        '改变两条直角边，观察三个正方形的面积有什么关系。',
+        '改變兩條直角邊的長度，觀察三個正方形的面積有什麼關係。',
+        'Change the two legs. How are the areas of the three squares related?',
+        '直角をはさむ 2 辺の長さを変えて、3 つの正方形の面積の関係を調べよう。',
+      ),
+    },
+    ladder,
+    path,
+  }
+}
+const samples = (Object.keys(languages) as Locale[]).map(examples)
+export function proofSheet(locale: Locale = 'zh-CN'): Sheet {
+  const { title, body } = examples(locale).proof
+  return { ...newSheet(title, body), kind: 'proof' }
+}
 export const exerciseSheet = (d: Draft): Sheet => ({
   ...newSheet(d.title, d.question),
   kind: 'exercise',
   exercise: d,
 })
-export function demo(): Lesson {
+export function demo(locale: Locale = 'zh-CN'): Lesson {
+  const { title, ladder, path } = examples(locale)
   return {
-    title: '八年级数学 · 勾股定理',
+    title,
     pages: [
-      proofSheet(),
-      {
-        sketch: 'ladder',
-        ...exerciseSheet({
-          title: '梯子能靠多高？',
-          level: '变式',
-          question:
-            '一架长 5 米的梯子靠在竖直的墙上，梯脚距离墙面 3 米。地面水平，梯子的顶端离地面多高？',
-          answer: '4 米',
-          explanation:
-            '梯子是直角三角形的斜边。设高度为 h 米，则 h² + 3² = 5²，所以 h² = 16。高度为正，得到 h = 4。',
-        }),
-      },
-      {
-        sketch: 'path',
-        ...exerciseSheet({
-          title: '走对角线能省多远？',
-          level: '挑战',
-          question:
-            '一块长方形草坪长 12 米、宽 5 米。从一个角到对角，沿两条边走比沿对角线直走多走多少米？',
-          answer: '4 米',
-          explanation:
-            '对角线长度为 √(12² + 5²) = 13 米。沿两条边要走 12 + 5 = 17 米，两条路线相差 17 − 13 = 4 米。',
-        }),
-      },
+      proofSheet(locale),
+      { sketch: 'ladder', ...exerciseSheet(ladder) },
+      { sketch: 'path', ...exerciseSheet(path) },
     ],
   }
+}
+
+// Older files have no language marker. Only replace complete, unedited demo text.
+// Preserve IDs, strokes, geometry, user edits and all reviewed custom questions.
+export function localizeLesson(book: Lesson, locale: Locale): Lesson {
+  const target = examples(locale)
+  const pages = book.pages.map((page) => {
+    if (
+      page.kind === 'proof' &&
+      samples.some(({ proof }) => page.title === proof.title && page.body === proof.body)
+    ) {
+      return { ...page, ...target.proof }
+    }
+    const { exercise, sketch } = page
+    if (!sketch || !exercise) return page
+    const original = samples.some((sample) => {
+      const q = sample[sketch]
+      return (
+        page.title === q.title &&
+        page.body === q.question &&
+        exercise.answer === q.answer &&
+        exercise.explanation === q.explanation &&
+        exercise.level === q.level
+      )
+    })
+    if (!original) return page
+    const q = target[sketch]
+    return { ...page, title: q.title, body: q.question, exercise: { ...q } }
+  })
+  const title = samples.some((s) => s.title === book.title) ? target.title : book.title
+  return { title, pages }
 }
 
 const format = 'lino-class/1'
@@ -182,9 +261,17 @@ async function imageFrom(url: string) {
   await im.decode()
   return im
 }
-export async function pictureFrom(file: File) {
+export async function pictureFrom(file: File, locale: Locale = 'zh-CN') {
   if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 12 * 1024 * 1024)
-    throw Error('请选择 12 MB 以内的 PNG、JPEG 或 WebP 图片。')
+    throw Error(
+      tr(
+        locale,
+        '请选择 12 MB 以内的 PNG、JPEG 或 WebP 图片。',
+        '請選擇 12 MB 以內的 PNG、JPEG 或 WebP 圖片。',
+        'Choose a PNG, JPEG or WebP image up to 12 MB.',
+        '12 MB 以下の PNG、JPEG、WebP 画像を選んでください。',
+      ),
+    )
   const url = URL.createObjectURL(file)
   try {
     const im = await imageFrom(url)

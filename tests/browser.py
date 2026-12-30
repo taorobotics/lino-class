@@ -5,7 +5,7 @@ Only GET requests to the app origin are allowed through. No real model or key is
 
 import argparse
 import json
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -171,6 +171,60 @@ def review(page, draft):
     return title
 
 
+def languages(page, url):
+    picker = page.locator("header select")
+    root = urlsplit(url)._replace(query="", fragment="").geturl()
+    variants = [
+        ("zh-CN", "zh", "勾股定理", "基础"),
+        ("zh-Hant", "zh-Hant", "畢氏定理", "基礎"),
+        ("en", "en", "Pythagorean theorem", "Basic"),
+        ("ja", "ja", "三平方の定理", "基礎"),
+    ]
+    for tag, code, theorem, level in variants:
+        page.goto(root + "?lang=" + code)
+        expect(picker).to_have_value(tag)
+        expect(page.locator("html")).to_have_attribute("lang", tag)
+        expect(page.locator(".paper")).to_contain_text(theorem)
+        expect(page.locator(".levels button").first).to_have_text(level)
+        page.locator(".switcher button").last.click()
+        page.locator(".assistScroll > .primary").click()
+        expect(page.locator("#provider")).to_be_visible()
+        page.keyboard.press("Escape")
+        page.locator("header .outline").click()
+        expect(page.locator("dialog .entry")).to_have_count(4)
+        page.keyboard.press("Escape")
+
+    page.goto(root)
+    expect(picker).to_have_value("ja")
+    page.get_by_role("slider").first.press("ArrowRight")
+    picker.select_option("zh-CN")
+    expect(page.get_by_role("slider").first).to_have_attribute("aria-valuenow", "4")
+    button(page, "撤销").click()
+    expect(page.get_by_role("slider").first).to_have_attribute("aria-valuenow", "3")
+    connect(page)
+    prompt = "A multilingual lesson · 双语课"
+    page.locator("#instruction").fill(prompt)
+    for tag, code, theorem, level in variants:
+        picker.select_option(tag)
+        assert parse_qs(urlsplit(page.url).query)["lang"] == [code]
+        expect(page.locator("#instruction")).to_have_value(prompt)
+        page.locator(".assistScroll > .primary").click()
+        preview = page.locator("dialog")
+        for value in (BASE, MODEL, theorem, level, prompt):
+            expect(preview).to_contain_text(value)
+        expect(preview).not_to_contain_text(KEY)
+        page.keyboard.press("Escape")
+
+    page.set_viewport_size({"width": 360, "height": 780})
+    for tag, _, theorem, _ in variants:
+        picker.select_option(tag)
+        expect(page.locator(".editTitle")).to_have_text(theorem)
+        assert page.evaluate("document.body.scrollWidth <= innerWidth")
+        assert page.locator(".languagePicker").bounding_box()["width"] >= 30
+    page.set_viewport_size({"width": 1500, "height": 960})
+    print("PASS four direct links, persistence, live switching, undo, localized previews and mobile header")
+
+
 def run(url):
     parsed = urlsplit(url)
     if parsed.scheme not in ("http", "https") or not parsed.hostname or parsed.username or parsed.password:
@@ -207,7 +261,9 @@ def run(url):
         page.on("pageerror", lambda exc: errors.append(exc.name))
         page.set_default_timeout(8000)
         try:
-            page.goto(url, wait_until="domcontentloaded")
+            languages(page, url)
+            assert not calls and not blocked
+            page.goto(urlsplit(url)._replace(query="lang=zh", fragment="").geturl(), wait_until="domcontentloaded")
             connect(page)
             generate(page, calls, TEXT, "请换成木板测量的情境。")
             first = review(page, TEXT)
