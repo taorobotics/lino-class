@@ -1,10 +1,12 @@
-<h1 align="center"><img src="../public/mark.svg" width="42" alt=""> &nbsp;Lino Class</h1>
+<p align="center">
+  <a href="https://class.quizwink.com/?lang=en"><img src="../.github/readme/en/cover.svg" width="1200" alt="Lino Class · Open-source interactive whiteboard"></a>
+</p>
 
 <p align="center"><a href="../README.md" lang="zh">简体中文</a> &ensp;·&ensp; <a href="README.zh-Hant.md" lang="zh-Hant">繁體中文</a> &ensp;·&ensp; <strong>English</strong> &ensp;·&ensp; <a href="README.ja.md" lang="ja">日本語</a></p>
 
 <p align="center"><strong>Teach with a diagram students can change, then turn your questions into a printable worksheet.</strong></p>
 
-<p align="center"><a href="https://class.quizwink.com/?lang=en"><strong>Open the whiteboard</strong></a> &ensp;·&ensp; <a href="../docs/GUIDE.en.md">Teacher’s guide</a> &ensp;·&ensp; <a href="../LICENSE">MIT license</a></p>
+<p align="center"><a href="https://class.quizwink.com/?lang=en"><strong>Open the whiteboard</strong></a> &ensp;·&ensp; <a href="../docs/GUIDE.en.md">Teacher’s guide</a> &ensp;·&ensp; <a href="https://quizwink.com/?lang=en">Open-source tools</a> &ensp;·&ensp; <a href="#sponsor">Sponsor</a> &ensp;·&ensp; <a href="../LICENSE">MIT license</a></p>
 
 Open Lino Class and try a lesson on the Pythagorean theorem. Drag a vertex to change the squares on all three sides of the triangle. The practice question updates too. Ask students to predict the area of the orange square, reveal the result, then print a worksheet from the questions you chose.
 
@@ -53,7 +55,17 @@ The interactive diagram and local question bank currently cover the Pythagorean 
 
 ## Sponsor · LinoRoute
 
-[LinoRoute](https://linoroute.com/) is operated by the author of Lino Class. It lets you switch between models with one API key. Choose **LinoRoute** in the provider menu and enter a model ID available to your account. You can also use another provider or teach with the free local question bank.
+The creator of Lino Class runs both services. You can also open them from **LinoRoute** at the bottom of the **Lesson plan** panel.
+
+<p align="center">
+  <a href="https://linoroute.com/"><img src="../.github/readme/en/linoroute-api.svg" width="49%" alt="LinoRoute · AI API Gateway"></a>
+  <a href="https://shop.linoroute.com/"><img src="../.github/readme/en/linoroute-shop.svg" width="49%" alt="LinoRoute · AI Memberships"></a>
+</p>
+
+- The **[AI API Gateway](https://linoroute.com/)** lets you switch between models with a single key. For AI questions, choose **LinoRoute** in the API settings and enter your key and a model ID available to your account.
+- Visit **[AI Memberships](https://shop.linoroute.com/)** to start or renew a ChatGPT, Claude or Gemini subscription. Subscriptions and API usage are billed separately.
+
+You can also connect another provider. The whiteboard, built-in questions and printing are free.
 
 <a name="ai"></a>
 
@@ -127,3 +139,5 @@ Share classroom use cases or steps to reproduce a bug in [Issues](https://github
 The [WeduBoard website](https://weduboard.com/) and [open-source project](https://github.com/wy51ai/weduboard) demonstrated the workflow of selecting board content, generating a question and having a teacher review it. We designed and implemented Lino Class independently, focusing on draggable maths diagrams, staged reveals and a local question bank. No WeduBoard code or assets are included.
 
 Lino Class is released under the [MIT License](../LICENSE). See the [third-party notices](../public/third-party-notices.txt) for the licenses of dependencies distributed with the site.
+
+The cover and interface use Manrope and Noto Sans. The LinoRoute illustrations come from [Quizwink](https://github.com/taorobotics/quizwink-home). Trademarks belong to their respective owners.

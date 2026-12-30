@@ -1,10 +1,12 @@
-<h1 align="center"><img src="../public/mark.svg" width="42" alt=""> &nbsp;Lino Class</h1>
+<p align="center">
+  <a href="https://class.quizwink.com/?lang=ja"><img src="../.github/readme/ja/cover.svg" width="1200" alt="Lino Class · オープンソースの授業用ホワイトボード"></a>
+</p>
 
 <p align="center"><a href="../README.md" lang="zh">简体中文</a> &ensp;·&ensp; <a href="README.zh-Hant.md" lang="zh-Hant">繁體中文</a> &ensp;·&ensp; <a href="README.en.md" lang="en">English</a> &ensp;·&ensp; <strong>日本語</strong></p>
 
 <p align="center"><strong>図形を動かして考え、選んだ問題を授業で解き、プリントにして配れます。</strong></p>
 
-<p align="center"><a href="https://class.quizwink.com/?lang=ja"><strong>ホワイトボードを開く</strong></a> &ensp;·&ensp; <a href="../docs/GUIDE.ja.md">先生向けガイド</a> &ensp;·&ensp; <a href="../LICENSE">MIT ライセンス</a></p>
+<p align="center"><a href="https://class.quizwink.com/?lang=ja"><strong>ホワイトボードを開く</strong></a> &ensp;·&ensp; <a href="../docs/GUIDE.ja.md">先生向けガイド</a> &ensp;·&ensp; <a href="https://quizwink.com/?lang=ja">オープンソースの道具箱</a> &ensp;·&ensp; <a href="#sponsor">スポンサー</a> &ensp;·&ensp; <a href="../LICENSE">MIT ライセンス</a></p>
 
 ホワイトボードを開くと、三平方の定理の授業をすぐに試せます。三角形の頂点をドラッグすると、各辺に作った正方形の大きさが変わり、右側の練習問題も更新されます。まず生徒に面積を予想してもらい、答えを確かめてから、選んだ問題をプリントにして配りましょう。
 
@@ -53,7 +55,17 @@
 
 ## スポンサー · LinoRoute
 
-[LinoRoute](https://linoroute.com/) は Lino Class の作者が運営しています。1 つの API キーで複数のモデルを使い分けたい場合は、接続先で「LinoRoute」を選び、ご自身のアカウントで利用できるモデル ID を入力してください。他のサービスや無料の内蔵問題も利用できます。
+以下の 2 つのサービスは Lino Class の作者が運営しています。「授業の流れ」の下にある「LinoRoute」からも開けます。
+
+<p align="center">
+  <a href="https://linoroute.com/"><img src="../.github/readme/ja/linoroute-api.svg" width="49%" alt="LinoRoute · AI API ゲートウェイ"></a>
+  <a href="https://shop.linoroute.com/"><img src="../.github/readme/ja/linoroute-shop.svg" width="49%" alt="LinoRoute · AI サブスク代行"></a>
+</p>
+
+- **[AI API ゲートウェイ](https://linoroute.com/)**　1 つのキーで複数のモデルを使えます。AI で出題するには、ホワイトボードの API 設定で「LinoRoute」を選び、キーとアカウントで利用できるモデル ID を入力します。
+- **[AI サブスク代行](https://shop.linoroute.com/)**　ChatGPT、Claude、Gemini などの新規契約や更新をサポートします。サブスクリプションと API の利用料は別々に請求されます。
+
+他のサービスにも接続できます。ホワイトボード、内蔵問題、印刷機能は無料で使えます。
 
 <a name="ai"></a>
 
@@ -127,3 +139,5 @@ python tests/browser.py http://127.0.0.1:5196/
 板書の範囲選択から問題作成、教師による確認までの流れは、[WeduBoard 公式サイト](https://weduboard.com/)と[オープンソースプロジェクト](https://github.com/wy51ai/weduboard)を参考にしました。Lino Class は図形の操作、段階的な解答表示、内蔵問題を中心に独自に設計・実装しており、参考プロジェクトのコードや素材は使用していません。
 
 本プロジェクトは [MIT ライセンス](../LICENSE)で公開しています。配布物に含まれる依存パッケージについては[サードパーティのライセンス表記](../public/third-party-notices.txt)をご覧ください。
+
+表紙と画面には Manrope と Noto Sans を使用しています。LinoRoute のイラストは [Quizwink](https://github.com/taorobotics/quizwink-home) のものです。商標はそれぞれの権利者に帰属します。

@@ -66,12 +66,23 @@ import {
 } from './lesson'
 import type { Box, Tool } from './Ink'
 import type { Connection, Draft } from './questions'
+import { ProjectLinks, SponsorButton, SponsorPanel, repo } from './ProjectLinks'
 import { printHandout } from './handout'
 import './style.css'
 
 type Snap = { book: Lesson; at: number }
 type Stack = { now: Snap; past: Snap[]; future: Snap[] }
-type Panel = 'api' | 'add' | 'file' | 'export' | 'edit' | 'actions' | 'help' | 'replace' | 'remove'
+type Panel =
+  | 'api'
+  | 'add'
+  | 'file'
+  | 'export'
+  | 'edit'
+  | 'actions'
+  | 'help'
+  | 'replace'
+  | 'remove'
+  | 'sponsors'
 const init = (book: Lesson): Stack => ({ now: { book, at: 0 }, past: [], future: [] })
 const tools = [
   ['select', MousePointer2],
@@ -244,6 +255,7 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
     commit({ ...book, pages: list }, at + step)
   }
   function begin() {
+    tell('')
     lecture(stack)
     update({
       past: [],
@@ -458,6 +470,7 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
               {t[status]}
             </span>
             <div className="row topActions">
+              <ProjectLinks />
               <LanguagePicker />
               <button className="apiButton" title={t.apiSettings} onClick={() => open('api')}>
                 <KeyRound />
@@ -529,10 +542,14 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
                 {t.addPage}
               </button>
             </div>
-            <button className="help" onClick={() => open('help')}>
-              <CircleHelp />
-              {t.guide}
-            </button>
+            <div className="railFooter">
+              <SponsorButton open={() => open('sponsors')} />
+              <ProjectLinks />
+              <button className="help" onClick={() => open('help')}>
+                <CircleHelp />
+                {t.guide}
+              </button>
+            </div>
           </aside>
         )}
         {rail && (
@@ -1054,6 +1071,11 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
           />
         </Modal>
       )}
+      {panel === 'sponsors' && (
+        <Modal title={t.sponsors + ' · LinoRoute'} close={close}>
+          <SponsorPanel />
+        </Modal>
+      )}
       {panel === 'help' && (
         <Modal title={t.help} close={close}>
           <p>{t.helpDrag}</p>
@@ -1061,7 +1083,8 @@ function App({ start, readError }: { start: Lesson; readError: boolean }) {
           <p>{t.helpPresent}</p>
           <p>{t.helpSave}</p>
           <footer>
-            <a href="https://github.com/taorobotics/lino-class" target="_blank" rel="noreferrer">
+            <a href={repo} target="_blank" rel="noreferrer">
+              <img src="./github.svg" width="17" height="17" alt="" />
               {t.source}
             </a>
             <button className="primary" onClick={close}>

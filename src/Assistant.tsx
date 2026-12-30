@@ -11,6 +11,8 @@ import {
   CheckCheck,
   PenLine,
   BookOpen,
+  LibraryBig,
+  TriangleRight,
   WandSparkles,
   ArrowRight,
 } from 'lucide-react'
@@ -125,7 +127,10 @@ export default function Assistant({
                   {t.ai}
                 </>
               ) : (
-                t.local
+                <>
+                  <LibraryBig />
+                  {t.local}
+                </>
               )}
             </button>
           ))}
@@ -140,11 +145,11 @@ export default function Assistant({
           </div>
         ) : (
           <div className="material">
-            <BookOpen />
+            {proof ? <TriangleRight /> : <BookOpen />}
             <span>{page.title}</span>
             {proof && (
               <b>
-                a = {page.a}　b = {page.b}
+                <em>a = {page.a}</em> <em>b = {page.b}</em>
               </b>
             )}
           </div>
@@ -159,7 +164,7 @@ export default function Assistant({
           <>
             <div className="eyeline">{t.difficulty}</div>
             <div className="levels">
-              {(['基础', '变式', '挑战'] as Level[]).map((l) => (
+              {(['基础', '变式', '挑战'] as Level[]).map((l, i) => (
                 <button
                   key={l}
                   disabled={busy}
@@ -171,6 +176,11 @@ export default function Assistant({
                     solve(false)
                   }}
                 >
+                  <span className="difficultyBars" aria-hidden="true" data-level={i}>
+                    <i />
+                    <i />
+                    <i />
+                  </span>
                   {levelLabel(l, locale)}
                 </button>
               ))}
@@ -203,7 +213,10 @@ export default function Assistant({
                 {t.generating}
               </button>
             ) : (
-              <button className="primary full" onClick={() => (connection ? preview(true) : configure())}>
+              <button
+                className="primary full"
+                onClick={() => (connection ? preview(true) : configure())}
+              >
                 <Sparkles />
                 {connection ? t.previewRequest : t.api}
               </button>

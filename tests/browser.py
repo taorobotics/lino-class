@@ -171,6 +171,24 @@ def review(page, draft):
     return title
 
 
+def project_links(page, tag, parent):
+    links = page.locator(parent + " .projectLinks a")
+    expect(links.first).to_be_visible()
+    assert links.evaluate_all("items => items.map(item => item.href)") == [
+        "https://quizwink.com/?lang=" + tag, "https://github.com/taorobotics/lino-class"
+    ]
+    page.locator(".sponsorButton").click()
+    offers = page.locator("dialog .sponsorBanners a")
+    expect(offers).to_have_count(2)
+    assert offers.evaluate_all("items => items.map(item => item.href)") == [
+        "https://linoroute.com/", "https://shop.linoroute.com/"
+    ]
+    page.locator(".sponsorBanners img").evaluate_all("items => Promise.all(items.map(i => i.decode()))")
+    assert page.evaluate("document.body.scrollWidth <= innerWidth")
+    page.keyboard.press("Escape")
+    expect(page.locator("dialog")).to_have_count(0)
+
+
 def languages(page, url):
     picker = page.locator("header select")
     root = urlsplit(url)._replace(query="", fragment="").geturl()
@@ -186,6 +204,11 @@ def languages(page, url):
         expect(page.locator("html")).to_have_attribute("lang", tag)
         expect(page.locator(".paper")).to_contain_text(theorem)
         expect(page.locator(".levels button").first).to_have_text(level)
+        project_links(page, tag, "header")
+        page.locator("header .primary").click()
+        expect(page.locator("main.teaching")).to_be_visible()
+        expect(page.locator(".projectLinks, .sponsorButton, .sponsorBanners")).to_have_count(0)
+        page.locator("header .outline").click()
         page.locator(".switcher button").last.click()
         page.locator(".assistScroll > .primary").click()
         expect(page.locator("#provider")).to_be_visible()
@@ -221,6 +244,9 @@ def languages(page, url):
         expect(page.locator(".editTitle")).to_have_text(theorem)
         assert page.evaluate("document.body.scrollWidth <= innerWidth")
         assert page.locator(".languagePicker").bounding_box()["width"] >= 30
+    page.locator(".boardHead > .icon").first.click()
+    project_links(page, "ja", ".rail")
+    print("PASS toolbox and sponsor links, banner loading and clean classroom view")
     page.set_viewport_size({"width": 1500, "height": 960})
     print("PASS four direct links, persistence, live switching, undo, localized previews and mobile header")
 

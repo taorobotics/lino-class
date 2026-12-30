@@ -104,3 +104,26 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Interface and worksheet fonts
+-----------------------------
+
+Manrope and Noto Sans SC, TC and JP are distributed as variable WOFF2 subsets
+under the SIL Open Font License 1.1. Sources are available from Google Fonts.
+The subset script is scripts/subset_fonts.py.
+
+Manrope, copyright 2019 The Manrope Project Authors
+https://github.com/google/fonts/tree/main/ofl/manrope
+See fonts/OFL-Manrope.txt.
+
+Noto Sans SC, TC and JP, copyright 2014-2021 Adobe, Reserved Font Name 'Source'
+https://github.com/google/fonts/tree/main/ofl/notosanssc
+https://github.com/google/fonts/tree/main/ofl/notosanstc
+https://github.com/google/fonts/tree/main/ofl/notosansjp
+See fonts/OFL-NotoSans.txt.
+
+GitHub brand mark
+-----------------
+
+public/github.svg is GitHub's brand mark, reused from Quizwink Home to link
+to the project source. Source: https://github.com/taorobotics/quizwink-home/blob/main/site/github.svg

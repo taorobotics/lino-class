@@ -1,4 +1,5 @@
-import { useId, useRef, type PointerEvent, type Ref } from 'react'
+import { useId, useLayoutEffect, useReducer, useRef, type PointerEvent, type Ref } from 'react'
+import { fontStack } from './fonts.ts'
 import Proof from './Proof'
 import Ink, { Strokes, type Tool, type Box } from './Ink'
 import type { Sheet } from './lesson'
@@ -190,13 +191,13 @@ export default function Board({
   const drag = useRef<{ x: number; y: number; id: number } | null>(null)
   const movable = !!patch && tool === 'select'
   const q = p.exercise
-  const font = tr(
-    locale,
-    '"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif',
-    '"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif',
-    '"Segoe UI",Arial,sans-serif',
-    '"Segoe UI","Hiragino Sans","Yu Gothic",Meiryo,sans-serif',
-  )
+  const font = fontStack(locale)
+  // Recalculate the canvas line breaks and SVG badge width after a font swap.
+  const [, remeasure] = useReducer((n: number) => n + 1, 0)
+  useLayoutEffect(() => {
+    document.fonts.addEventListener('loadingdone', remeasure)
+    return () => document.fonts.removeEventListener('loadingdone', remeasure)
+  }, [])
   const badge = q
     ? levelLabel(q.level, locale) + tr(locale, '练习', '練習', '', '問題')
     : tr(locale, '互动探究', '互動探究', 'Explore', '探究活動')
@@ -233,7 +234,8 @@ export default function Board({
       viewBox="0 0 1080 720"
       aria-label={p.title}
       fontFamily={font}
-      style={{ display: 'block', width: '100%', height: '100%', userSelect: 'none' }}
+      fontWeight={500}
+      style={{ display: 'block', width: '100%', height: '100%', userSelect: 'none', fontVariantNumeric: 'normal' }}
       xmlns="http://www.w3.org/2000/svg"
     >
       <defs>

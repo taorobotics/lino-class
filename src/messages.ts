@@ -3,6 +3,24 @@ import { languages, tr, type Locale } from './i18n.ts'
 function labels(locale: Locale) {
   const text = (zh: string, hant: string, en: string, ja: string) => tr(locale, zh, hant, en, ja)
   return {
+    projects: text('开源项目', '開源專案', 'Open-source projects', 'オープンソースプロジェクト'),
+    toolbox: text('开源工具箱', '開源工具箱', 'Toolbox', 'ツール集'),
+    code: text('源码', '原始碼', 'Source', 'ソース'),
+    sponsors: text('赞助商', '贊助商', 'Sponsors', 'スポンサー'),
+    gateway: text('AI API 中转站', 'AI API 中轉站', 'AI API Gateway', 'AI API ゲートウェイ'),
+    membership: text('AI 会员代充', 'AI 會員代儲', 'AI Memberships', 'AI サブスク代行'),
+    sponsorInfo: text(
+      'Lino Class 作者运营以下两项服务。白板、本地练习和课件导出均可免费使用。',
+      '以下兩項服務由 Lino Class 作者營運。白板、本機練習和教材匯出皆可免費使用。',
+      'The creator of Lino Class runs both services. The whiteboard, local practice and exports are free.',
+      'どちらも Lino Class の作者が運営しています。ホワイトボード、内蔵問題、教材の書き出しは無料です。',
+    ),
+    serviceDifference: text(
+      '用 AI 出题时，可接入 LinoRoute 或其他兼容平台的 API 密钥。AI 会员代充只用于订阅服务，不含 API 额度。',
+      '用 AI 出題時可串接 LinoRoute 或其他相容平台的 API 金鑰。AI 會員代儲僅適用於訂閱服務，不含 API 額度。',
+      'For AI questions, use an API key from LinoRoute or another compatible provider. Membership plans do not include API credit.',
+      'AI で問題を作るには、LinoRoute または互換サービスの API キーを使います。サブスク代行に API 利用枠は含まれません。',
+    ),
     language: text('语言', '語言', 'Language', '言語'),
     appTitle: text(
       '互动课堂白板',

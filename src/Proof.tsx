@@ -28,7 +28,7 @@ const ink = '#273650'
 const muted = '#64738a'
 const rule = '#dce3ee'
 const math = 'Cambria, Georgia, "Times New Roman", serif'
-const numbers = 'Inter, "Segoe UI", Arial, sans-serif'
+const numbers = 'Manrope, "Segoe UI", Arial, sans-serif'
 const snap = (value: number) => Math.max(2, Math.min(8, Math.round(value)))
 
 /** Grid lines are one real unit apart, including on non-integral square sides. */

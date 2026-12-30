@@ -1,4 +1,5 @@
-import { languages, tr, type Locale } from './i18n.ts'
+import { embedBoardFonts } from './fonts.ts'
+import { languages, parseLocale, tr, type Locale } from './i18n.ts'
 import type { Draft } from './questions.ts'
 import type { Stroke, Box } from './Ink.tsx'
 
@@ -299,6 +300,7 @@ export async function snapshot(svg: SVGSVGElement, crop: Box = { x: 0, y: 0, w: 
   clone.setAttribute('width', String(Math.round(w * 2)))
   clone.setAttribute('height', String(Math.round(h * 2)))
   clone.removeAttribute('class')
+  await embedBoardFonts(clone, parseLocale(svg.getAttribute('lang')) ?? 'zh-CN')
   const serialized = new XMLSerializer().serializeToString(clone)
   const url = URL.createObjectURL(new Blob([serialized], { type: 'image/svg+xml;charset=utf-8' }))
   try {

@@ -1,4 +1,5 @@
 import type { Lesson } from './lesson.ts'
+import { fontStack, worksheetFonts } from './fonts.ts'
 import { levelLabel, tr, type Locale } from './i18n.ts'
 
 function text(value: string): string {
@@ -16,12 +17,12 @@ const styles = `
     margin: 16mm 17mm 17mm;
     @bottom-left {
       content: "Lino Class";
-      font: bold 9pt Arial, sans-serif;
+      font: bold 9pt Manrope, Arial, sans-serif;
       color: #77869e;
     }
     @bottom-right {
       content: counter(page) "  /  " counter(pages);
-      font: 9pt Arial, sans-serif;
+      font: 9pt Manrope, Arial, sans-serif;
       color: #586781;
     }
   }
@@ -29,14 +30,11 @@ const styles = `
   body {
     margin: 0;
     color: #162742;
-    font: 11.5pt/1.8 "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    font: 450 11.5pt/1.8 var(--ui-font);
     overflow-wrap: anywhere;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
-  html:lang(zh-Hant) body { font-family: "PingFang TC", "Microsoft JhengHei", sans-serif; }
-  html:lang(en) body { font-family: "Segoe UI", Arial, sans-serif; }
-  html:lang(ja) body { font-family: "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif; }
   @media screen { body { max-width: 176mm; margin: 16mm auto; } }
   h1, h2, p { margin: 0; }
   header, h2 { break-after: avoid; }
@@ -44,7 +42,7 @@ const styles = `
   .mast, .fields, h2 { display: flex; align-items: baseline; justify-content: space-between; }
   .mast { gap: 4mm; font-size: 10pt; color: #50617a; }
   .mast span:last-child { text-align: right; }
-  .brand { color: #315be7; font: bold 14pt Arial, sans-serif; letter-spacing: -.4pt; }
+  .brand { color: #315be7; font: bold 14pt Manrope, Arial, sans-serif; letter-spacing: -.4pt; }
   .brand::before {
     content: ""; display: inline-block; width: 2.6mm; height: 2.8mm;
     border: solid #315be7; border-width: 0 0 1.2mm 1.2mm; margin-right: 1.5mm;
@@ -60,7 +58,7 @@ const styles = `
   /* A long first question can flow onto page two without orphaning the header. */
   article:first-child { break-inside: auto; }
   h2 { position: relative; gap: 4mm; font-size: 13pt; line-height: 1.5; margin-bottom: 2mm; }
-  h2 b { position: absolute; left: -13mm; color: #315be7; font: bold 15pt/1.3 Arial, sans-serif; }
+  h2 b { position: absolute; left: -13mm; color: #315be7; font: bold 15pt/1.3 Manrope, Arial, sans-serif; }
   h2 span { min-width: 0; }
   h2 small {
     flex-shrink: 0; padding: .15mm 2mm; font-size: 9pt; font-weight: 500;
@@ -75,8 +73,7 @@ const styles = `
   aside strong { color: #254abd; margin-right: 3mm; white-space: nowrap; }
 `
 
-const worksheet = (locale: Locale) =>
-  tr(locale, '随堂练习', '隨堂練習', 'Worksheet', '練習プリント')
+const worksheet = (locale: Locale) => tr(locale, '随堂练习', '隨堂練習', 'Worksheet', '練習プリント')
 
 export function handoutHtml(lesson: Lesson, teacher: boolean, locale: Locale = 'zh-CN'): string {
   const questions = lesson.pages.flatMap((page) =>
@@ -132,9 +129,11 @@ export function handoutHtml(lesson: Lesson, teacher: boolean, locale: Locale = '
 <html lang="${text(locale)}">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
   <title>${text(lesson.title)} · ${worksheet(locale)} · ${edition}</title>
-  <style>${styles}</style>
+  <style>${worksheetFonts(locale)}
+  :root { --ui-font: ${fontStack(locale)}; }
+  ${styles}</style>
 </head>
 <body>
   <header>
@@ -171,7 +170,11 @@ export function printHandout(lesson: Lesson, teacher: boolean, locale: Locale = 
         },
         { once: true },
       )
-      target.print()
+      // Trigger layout so FontFaceSet.ready includes the worksheet's actual faces.
+      target.document.body.getBoundingClientRect()
+      void target.document.fonts.ready.then(() => {
+        if (frame.isConnected) target.print()
+      })
     },
     { once: true },
   )

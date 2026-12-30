@@ -1,10 +1,12 @@
-<h1 align="center"><img src="../public/mark.svg" width="42" alt=""> &nbsp;Lino Class</h1>
+<p align="center">
+  <a href="https://class.quizwink.com/?lang=zh-Hant"><img src="../.github/readme/zh-Hant/cover.svg" width="1200" alt="Lino Class · 開源互動白板"></a>
+</p>
 
 <p align="center"><a href="../README.md" lang="zh">简体中文</a> &ensp;·&ensp; <strong>繁體中文</strong> &ensp;·&ensp; <a href="README.en.md" lang="en">English</a> &ensp;·&ensp; <a href="README.ja.md" lang="ja">日本語</a></p>
 
 <p align="center"><strong>拖曳圖形講解觀念，挑選練習題，再印出學生能帶走的練習單。</strong></p>
 
-<p align="center"><a href="https://class.quizwink.com/?lang=zh-Hant"><strong>開啟線上白板</strong></a> &ensp;·&ensp; <a href="../docs/GUIDE.zh-Hant.md">教師使用指南</a> &ensp;·&ensp; <a href="../LICENSE">MIT 授權條款</a></p>
+<p align="center"><a href="https://class.quizwink.com/?lang=zh-Hant"><strong>開啟線上白板</strong></a> &ensp;·&ensp; <a href="../docs/GUIDE.zh-Hant.md">教師使用指南</a> &ensp;·&ensp; <a href="https://quizwink.com/?lang=zh-Hant">開源工具箱</a> &ensp;·&ensp; <a href="#sponsor">贊助商</a> &ensp;·&ensp; <a href="../LICENSE">MIT 授權條款</a></p>
 
 第一次開啟白板，就能用畢氏定理試教。拖曳三角形的頂點，三個正方形和右側的練習題會一起變化。等學生說出猜想，再揭示面積關係。下課前，把選好的題目印成練習單。
 
@@ -53,7 +55,17 @@
 
 ## 贊助商 · LinoRoute
 
-[LinoRoute](https://linoroute.com/) 由專案作者經營。若想用同一把 API 金鑰切換多家模型，可在服務商清單中選「LinoRoute」，再輸入帳號可用的模型 ID。你也可以改用其他平台，或直接使用免費的內建題庫。
+以下兩項服務由 Lino Class 作者經營。點選「課堂流程」底部的 LinoRoute，也能找到這兩個入口。
+
+<p align="center">
+  <a href="https://linoroute.com/"><img src="../.github/readme/zh-Hant/linoroute-api.svg" width="49%" alt="LinoRoute · AI API 中轉站"></a>
+  <a href="https://shop.linoroute.com/"><img src="../.github/readme/zh-Hant/linoroute-shop.svg" width="49%" alt="LinoRoute · AI 會員代儲"></a>
+</p>
+
+- **[AI API 中轉站](https://linoroute.com/)**　用一把金鑰切換多個模型。在白板的 API 設定中選擇「LinoRoute」，輸入金鑰及帳號可用的模型 ID，即可用 AI 出題。
+- **[AI 會員代儲](https://shop.linoroute.com/)**　可開通或續訂 ChatGPT、Claude、Gemini 等會員。會員訂閱與 API 用量分開計費。
+
+也可以串接其他服務商。使用白板、內建題庫和列印功能完全免費。
 
 <a name="ai"></a>
 
@@ -127,3 +139,5 @@ python tests/browser.py http://127.0.0.1:5196/
 感謝 [WeduBoard 官網](https://weduboard.com/)和[開源專案](https://github.com/wy51ai/weduboard)展示框選板書、出題和教師審核流程。Lino Class 獨立設計與開發，著重可拖曳的數學模型、分步授課和內建題庫，未使用參考專案的程式碼或素材。
 
 本專案依 [MIT 授權條款](../LICENSE)開放原始碼。隨網站發布的相依套件授權見[第三方授權說明](../public/third-party-notices.txt)。
+
+封面和介面採用 Manrope 與 Noto Sans 字型。LinoRoute 贊助卡片沿用 [Quizwink 開源工具箱](https://github.com/taorobotics/quizwink-home)的插畫，商標歸各自權利人所有。
